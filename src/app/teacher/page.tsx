@@ -1,0 +1,174 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireProfile, roleHome } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { getDictionary } from "@/lib/i18n";
+import { ulaanbaatarToday } from "@/lib/date";
+import { AppHeader } from "@/components/AppHeader";
+import { AnnouncementCard } from "@/components/AnnouncementCard";
+import { Button } from "@/components/ui/Button";
+import { RoomChildCard } from "./RoomChildCard";
+import { Toast } from "@/components/Toast";
+import type { AttendanceStatus } from "@/types/models";
+
+const t = getDictionary();
+
+// Brightwheel-style "room view": the teacher's classes with every child's face
+// and today's attendance status, plus the three actions that matter.
+export default async function TeacherRoom({
+  searchParams,
+}: {
+  searchParams: Promise<{ saved?: string }>;
+}) {
+  const { saved } = await searchParams; // Next 16: searchParams is async.
+  const profile = await requireProfile();
+  if (profile.role !== "teacher") redirect(roleHome(profile.role));
+
+  const supabase = await createClient();
+  const today = ulaanbaatarToday();
+
+  const [
+    { data },
+    { data: unreadCount },
+    { data: attendance },
+    { data: announcements },
+    { data: annReceipts },
+  ] = await Promise.all([
+    supabase
+      .from("teacher_class_assignments")
+      .select("classes(id, name, children(id, full_name))"),
+    supabase.rpc("count_unread_messages"),
+    supabase
+      .from("attendance_records")
+      .select("child_id, status")
+      .eq("date", today),
+    supabase
+      .from("announcements")
+      .select("id, title, body, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5),
+    supabase
+      .from("read_receipts")
+      .select("target_id")
+      .eq("target_type", "announcement")
+      .eq("profile_id", profile.id),
+  ]);
+  const unread = Number(unreadCount ?? 0);
+
+  const seenAnn = new Set(
+    ((annReceipts ?? []) as { target_id: string }[]).map((r) => r.target_id),
+  );
+  // Teachers only see announcements they haven't acknowledged yet.
+  const unreadAnnouncements = ((announcements ?? []) as {
+    id: string;
+    title: string;
+    body: string | null;
+    created_at: string;
+  }[])
+    .filter((a) => !seenAnn.has(a.id))
+    .map((a) => ({
+      id: a.id,
+      title: a.title,
+      body: a.body,
+      date: a.created_at.slice(0, 10),
+      seen: false,
+    }));
+
+  const attendanceByChild = new Map(
+    ((attendance ?? []) as { child_id: string; status: AttendanceStatus }[]).map(
+      (r) => [r.child_id, r.status],
+    ),
+  );
+
+  const classes = ((data ?? []) as unknown as {
+    classes: {
+      id: string;
+      name: string;
+      children: { id: string; full_name: string }[];
+    } | null;
+  }[])
+    .map((a) => a.classes)
+    .filter((c): c is NonNullable<typeof c> => c !== null);
+
+  return (
+    <div className="min-h-dvh pb-24">
+      <AppHeader title={t.teacher.dashboard} subtitle={profile.full_name} />
+      {saved && <Toast text={t.activity.saved} />}
+      <main className="mx-auto w-full max-w-md space-y-5 p-4">
+        {/* Unread announcements from the director */}
+        {unreadAnnouncements.length > 0 && (
+          <section className="space-y-2">
+            {unreadAnnouncements.map((a) => (
+              <AnnouncementCard key={a.id} item={a} />
+            ))}
+          </section>
+        )}
+
+        {/* Actions */}
+        <div className="grid grid-cols-2 gap-3">
+          <Link href="/teacher/attendance" className="block">
+            <Button className="w-full" size="lg" variant="secondary">
+              {t.attendance.title}
+            </Button>
+          </Link>
+          <Link href="/teacher/messages" className="block">
+            <Button className="w-full" size="lg" variant="secondary">
+              {t.message.title}
+              {unread > 0 && (
+                <span className="rounded-full bg-sky-500 px-2 py-0.5 text-xs font-bold text-white">
+                  {unread}
+                </span>
+              )}
+            </Button>
+          </Link>
+        </div>
+
+        <p className="text-center text-xs text-slate-400">
+          {t.attendance.tapHint}
+        </p>
+
+        {/* Room: children with today's attendance dot */}
+        {classes.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+            {t.teacher.noClasses}
+          </div>
+        ) : (
+          classes.map((cls) => (
+            <section key={cls.id} className="space-y-2">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-sm font-semibold text-slate-500">
+                  {cls.name}
+                </h2>
+                <span className="text-xs text-slate-400">
+                  {cls.children.length} {t.teacher.childrenCount}
+                </span>
+              </div>
+              <ul className="grid grid-cols-2 gap-2">
+                {cls.children.map((child) => (
+                  <li key={child.id}>
+                    <RoomChildCard
+                      childId={child.id}
+                      classId={cls.id}
+                      name={child.full_name}
+                      date={today}
+                      initialStatus={attendanceByChild.get(child.id) ?? null}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        )}
+      </main>
+
+      {/* THE button — one gesture for everything a teacher logs (FAB above the tab bar) */}
+      <Link
+        href="/teacher/log"
+        className="fixed bottom-20 right-4 z-30 flex h-14 items-center gap-2 rounded-full bg-sky-500 px-5 text-lg font-semibold text-white shadow-lg shadow-sky-500/30 active:bg-sky-600"
+      >
+        <span className="text-2xl leading-none">+</span>
+        {t.activity.log}
+      </Link>
+    </div>
+  );
+}

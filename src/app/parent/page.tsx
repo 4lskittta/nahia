@@ -1,0 +1,225 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireProfile, roleHome } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { getDictionary } from "@/lib/i18n";
+import { formatRelativeDate } from "@/lib/date";
+import { CLASS_BUCKET, INCIDENT_BUCKET, thumbPath } from "@/lib/photos";
+import { AppHeader } from "@/components/AppHeader";
+import { AnnouncementCard } from "@/components/AnnouncementCard";
+import { AlertList, type Alert } from "./AlertList";
+import { TimelineCard, type TimelineItem } from "./TimelineCard";
+import type { ActivityType } from "@/types/models";
+
+const t = getDictionary();
+
+// Parent home = their child's day, Brightwheel-style: alerts on top, then a
+// chronological timeline of everything their child(ren)'s teachers logged.
+export default async function ParentDashboard() {
+  const profile = await requireProfile();
+  if (profile.role !== "parent") redirect(roleHome(profile.role));
+
+  const supabase = await createClient();
+
+  const [
+    { data: children },
+    { data: notifs },
+    { data: unreadCount },
+    { data: activities },
+    { data: receipts },
+    { data: announcements },
+  ] = await Promise.all([
+    supabase.from("children").select("id, full_name, classes(name)").order("full_name"),
+    supabase
+      .from("notifications")
+      .select("id, type, event_date, children(full_name)")
+      .is("read_at", null)
+      .order("created_at", { ascending: false }),
+    supabase.rpc("count_unread_messages"),
+    supabase
+      .from("activities")
+      .select("id, type, note, photo_paths, template_label, created_at, children(full_name)")
+      .order("created_at", { ascending: false })
+      .limit(60),
+    supabase
+      .from("read_receipts")
+      .select("target_id, target_type")
+      .in("target_type", ["incident", "announcement"]),
+    supabase
+      .from("announcements")
+      .select("id, title, body, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5),
+  ]);
+  const unread = Number(unreadCount ?? 0);
+
+  const kids = (children ?? []) as unknown as {
+    id: string;
+    full_name: string;
+    classes: { name: string } | null;
+  }[];
+
+  const alerts: Alert[] = ((notifs ?? []) as unknown as {
+    id: string;
+    type: "attendance_absent" | "incident";
+    event_date: string;
+    children: { full_name: string } | null;
+  }[]).map((n) => ({
+    id: n.id,
+    type: n.type,
+    date: n.event_date,
+    childName: n.children?.full_name ?? "",
+  }));
+
+  const receiptRows = (receipts ?? []) as {
+    target_id: string;
+    target_type: string;
+  }[];
+  const seenSet = new Set(
+    receiptRows.filter((r) => r.target_type === "incident").map((r) => r.target_id),
+  );
+  const seenAnnouncements = new Set(
+    receiptRows
+      .filter((r) => r.target_type === "announcement")
+      .map((r) => r.target_id),
+  );
+
+  const announcementItems = ((announcements ?? []) as {
+    id: string;
+    title: string;
+    body: string | null;
+    created_at: string;
+  }[]).map((a) => ({
+    id: a.id,
+    title: a.title,
+    body: a.body,
+    date: a.created_at.slice(0, 10),
+    seen: seenAnnouncements.has(a.id),
+  }));
+
+  // Sign photo URLs (dedupe shared class photos across siblings' rows).
+  const rows = (activities ?? []) as unknown as {
+    id: string;
+    type: ActivityType;
+    note: string | null;
+    photo_paths: string[];
+    template_label: string | null;
+    created_at: string;
+    children: { full_name: string } | null;
+  }[];
+
+  const urlCache = new Map<string, string | null>();
+  async function sign(type: ActivityType, path: string) {
+    if (urlCache.has(path)) return urlCache.get(path)!;
+    const bucket = type === "incident" ? INCIDENT_BUCKET : CLASS_BUCKET;
+    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
+    const url = data?.signedUrl ?? null;
+    urlCache.set(path, url);
+    return url;
+  }
+
+  // Timeline shows tiny thumbs; the full image is fetched only when tapped.
+  // Older photos without a thumb fall back to the full image.
+  async function signPair(type: ActivityType, path: string) {
+    const [full, thumb] = await Promise.all([
+      sign(type, path),
+      sign(type, thumbPath(path)),
+    ]);
+    if (!full) return null;
+    return { thumb: thumb ?? full, full };
+  }
+
+  const items: (TimelineItem & { date: string })[] = await Promise.all(
+    rows.map(async (r) => ({
+      id: r.id,
+      type: r.type,
+      childName: r.children?.full_name ?? "",
+      showChildName: kids.length > 1,
+      date: r.created_at.slice(0, 10),
+      time: r.created_at.slice(11, 16),
+      templateLabel: r.template_label,
+      note: r.note,
+      photos: (
+        await Promise.all((r.photo_paths ?? []).map((p) => signPair(r.type, p)))
+      ).filter((u): u is { thumb: string; full: string } => u !== null),
+      seen: seenSet.has(r.id),
+    })),
+  );
+
+  // Group by calendar day for date headers.
+  const byDate = new Map<string, TimelineItem[]>();
+  for (const item of items) {
+    const list = byDate.get(item.date) ?? [];
+    list.push(item);
+    byDate.set(item.date, list);
+  }
+
+  return (
+    <div className="min-h-dvh">
+      <AppHeader title={t.parent.dashboard} subtitle={profile.full_name} />
+      <main className="mx-auto w-full max-w-md space-y-6 p-4 pb-24">
+        <AlertList alerts={alerts} />
+
+        {/* Announcements */}
+        {announcementItems.length > 0 && (
+          <section className="space-y-2">
+            <h2 className="text-sm font-semibold text-slate-500">
+              {t.announcement.title}
+            </h2>
+            {announcementItems.map((a) => (
+              <AnnouncementCard key={a.id} item={a} />
+            ))}
+          </section>
+        )}
+
+        {/* Quick actions */}
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            href="/parent/messages"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-white p-3 font-semibold text-sky-600"
+          >
+            {t.message.title}
+            {unread > 0 && (
+              <span className="rounded-full bg-sky-500 px-2 py-0.5 text-xs font-bold text-white">
+                {unread}
+              </span>
+            )}
+          </Link>
+          {kids.map((child) => (
+            <Link
+              key={child.id}
+              href={`/parent/attendance/${child.id}`}
+              className="flex items-center justify-center rounded-2xl border border-sky-200 bg-white p-3 text-center font-semibold text-sky-600"
+            >
+              {t.attendance.title}
+              {kids.length > 1 && ` · ${child.full_name}`}
+            </Link>
+          ))}
+        </div>
+
+        {/* Timeline */}
+        <section className="space-y-4">
+          <h2 className="text-sm font-semibold text-slate-500">
+            {t.activity.timeline}
+          </h2>
+          {byDate.size === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+              {t.activity.timelineEmpty}
+            </div>
+          ) : (
+            [...byDate.entries()].map(([date, dayItems]) => (
+              <div key={date} className="space-y-2">
+                <h3 className="text-xs font-semibold text-slate-400">
+                  {formatRelativeDate(date)}
+                </h3>
+                {dayItems.map((item) => (
+                  <TimelineCard key={item.id} item={item} />
+                ))}
+              </div>
+            ))
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,188 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/auth";
+
+type Result = { ok: true } | { ok: false; error: string };
+
+/** Admin-only guard shared by every action here. */
+async function requireAdmin() {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "admin") return null;
+  return profile;
+}
+
+export async function createClass(name: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("classes").insert({
+    name: name.trim(),
+    kindergarten_id: admin.kindergarten_id,
+  });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function addChild(
+  fullName: string,
+  classId: string,
+  photoConsent: boolean,
+): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("children").insert({
+    full_name: fullName.trim(),
+    class_id: classId,
+    kindergarten_id: admin.kindergarten_id,
+    photo_consent: photoConsent,
+  });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function renameClass(id: string, name: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("classes")
+    .update({ name: name.trim() })
+    .eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/** Fails (FK restrict) if the class still has children — surfaced to the UI. */
+export async function deleteClass(id: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("classes").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function updateChild(
+  id: string,
+  input: { fullName: string; classId: string; photoConsent: boolean },
+): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("children")
+    .update({
+      full_name: input.fullName.trim(),
+      class_id: input.classId,
+      photo_consent: input.photoConsent,
+    })
+    .eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/** Deletes the child and (via FK cascades) their attendance/activities/links. */
+export async function deleteChild(id: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("children").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function unlinkParent(linkId: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("parent_child_links")
+    .delete()
+    .eq("id", linkId);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/** Revoke an UNUSED invite code (used ones stay for the audit trail). */
+export async function revokeInvite(id: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("invites")
+    .delete()
+    .eq("id", id)
+    .is("used_at", null);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function postAnnouncement(
+  title: string,
+  body: string,
+): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("announcements").insert({
+    kindergarten_id: admin.kindergarten_id,
+    title: title.trim(),
+    body: body.trim() || null,
+    created_by: admin.id,
+  });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin/announcements");
+  return { ok: true };
+}
+
+/** Creates an invite and returns the generated code for the admin to share. */
+export async function createInvite(input: {
+  role: "teacher" | "parent";
+  classId: string | null;
+  childId: string | null;
+  fullName: string | null;
+}): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_invite", {
+    p_role: input.role,
+    p_class_id: input.classId,
+    p_child_id: input.childId,
+    p_full_name: input.fullName,
+  });
+  if (error || !data) return { ok: false, error: error?.message ?? "failed" };
+
+  revalidatePath("/admin");
+  return { ok: true, code: data as string };
+}

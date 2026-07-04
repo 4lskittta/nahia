@@ -1,0 +1,268 @@
+# Decision log
+
+Running record of choices we make and why. Newest at the bottom of each phase.
+
+## Phase 0 — Setup (2026-07-02)
+
+- **Framework:** Next.js 16 (App Router, TypeScript, `src/` dir), scaffolded via
+  `create-next-app`. Web-first, responsive, will become an installable PWA.
+- **i18n:** Typed dictionary (`src/locales/mn.ts` + `getDictionary()`), NOT next-intl.
+  Reason: single default locale (`mn`), zero runtime cost / tiny bundle, all strings in
+  one file the native speaker reviews. English can be added later as `en.ts` without
+  changing component code. No `/mn/` URL prefixes.
+- **Font:** Inter with `cyrillic` subset (replaced default Geist). Reason: Geist has poor
+  Cyrillic coverage; the UI is Mongolian Cyrillic from day one.
+- **UI components:** Plain handmade Tailwind primitives (`components/ui/`), NOT shadcn/ui.
+  Reason: smallest bundle, full control, brutally simple — best for slow internet and
+  non-techy users. Big tap targets by default.
+- **Supabase:** Hosted project (free tier). Clients via `@supabase/ssr` (browser +
+  server). Anon key in client, service-role key server-only. RLS to be added with each
+  table starting Phase 1.
+- **Theme:** Light only for the pilot (predictable, simplest for teachers/parents).
+- **Package manager:** npm (pnpm not installed on the dev machine).
+- **Image uploads:** `browser-image-compression` installed now; compress client-side
+  before every upload (wired up in Phase 3).
+
+### Deferred (not built now, but architecture must not block them)
+Monthly PDF summaries · teacher activity scores/leaderboard · QPay tips ·
+push notifications · React Native app · photo cleanup job · billing (QPay/SocialPay).
+
+## Phase 1 — Auth, roles, tenant (2026-07-02)
+
+- **Auth method:** email + password (Supabase Auth). No phone/SMS — SMS needs a paid
+  Mongolian gateway; email is free and most parents have Gmail. Can add phone later.
+- **Onboarding:** two paths from `/onboarding`.
+  1. *Director self-serve* → `create_kindergarten()` RPC makes the kindergarten + admin
+     profile. This is also the real SaaS signup flow.
+  2. *Teacher/parent* → `redeem_invite(code)` RPC creates their profile and the correct
+     link (parent→child or teacher→class).
+- **Invites:** admin generates an 8-char code (no ambiguous chars) via `create_invite()`,
+  shares it however they like (Messenger). Chosen over SMS invites for zero cost.
+- **Profiles are RPC-only:** no INSERT policy on `profiles`; they can only be created by
+  the SECURITY DEFINER RPCs above. This prevents a user from forging a role/tenant.
+- **RLS helper functions** (`current_kindergarten_id()`, `is_admin()`,
+  `is_teacher_of_child()`, `is_parent_of_child()`) are SECURITY DEFINER so profile
+  policies don't recurse and policies stay readable.
+- **The core child rule:** `children` SELECT = admin (whole kindergarten) OR teacher of
+  that child's class OR linked parent. Everything else denies by default.
+- **Auth runs client-side** (browser Supabase client sets the session cookie); the
+  server reads it. `src/proxy.ts` refreshes the session on every request.
+- **Next 16 note:** the `middleware` file convention is deprecated → we use `proxy.ts`
+  with an exported `proxy()` function (per node_modules/next docs).
+- **Type generation deferred:** hand-written types in `src/types/models.ts` for now;
+  Supabase queries are cast. Regenerate with the CLI once it's authenticated.
+- **RLS proof:** `npm run test:rls` signs up real users and asserts a parent can't see
+  another child, a teacher can't see another class, and tenants are isolated.
+
+## Phase 2 — Attendance (Ирц) (2026-07-02)
+
+- **Model:** `attendance_records`, one row per child per day (`unique (child_id, date)`),
+  status present/absent. Saving a day is an **upsert**, so re-saving edits in place.
+- **Teacher UX (<60s):** everyone defaults to Ирсэн (present); the teacher taps only the
+  absentees and hits one sticky Save (bulk upsert). Class picker skipped if they teach one.
+- **Dates:** Asia/Ulaanbaatar is UTC+8 with no DST, so `lib/date.ts` shifts a fixed offset
+  instead of pulling in a timezone library (smaller bundle).
+- **Absence alerts → a real notifications table** (chosen over passive history for child-
+  safety: a parent should know if their child never arrived). Built general-purpose
+  (`notifications` with `type`), so Phases 4–6 (incidents, announcements, messages) reuse it.
+  - **Text is not stored in the DB** — only `type` + `child_id` + `event_date`. The UI
+    renders the Mongolian message from the dictionary, keeping strings translatable.
+  - **Logic lives in the DB:** a SECURITY DEFINER trigger on `attendance_records` creates an
+    alert for each linked parent when a child is marked absent, and deletes it if the day is
+    corrected to present. A partial unique index makes it idempotent (no duplicate spam).
+  - **RLS:** you only ever read/mark-read your OWN notifications; clients cannot INSERT them
+    (only the trigger can), so alerts can't be forged.
+- **Attendance RLS:** read = admin / the class's teacher / the child's parent; write =
+  admin or the child's teacher only. Parents can never write attendance.
+- **Proof:** `npm run test:phase2` asserts teacher-scoped writes, the absence→alert
+  pipeline, alert clearing on correction, and that parents can't read/forge attendance.
+
+## Phase 3 — Daily digest (Өдрийн тойм) + Storage (2026-07-02)
+
+- **Model:** `daily_digests`, one per class per day (`unique (class_id, date)`), upsert.
+  Fields: mood (great/good/calm/tired), note, and two photo *paths* (not the images).
+- **Photos → private Storage bucket `digest-photos`.** Never public. Object paths are
+  `"{class_id}/{date}/{kind}-{ts}.jpg"`; the app hands out short-lived **signed URLs**.
+  - **Storage RLS mirrors table RLS** via two SECURITY DEFINER helpers keyed on the
+    class_id in the path: `can_write_class()` (teacher/admin) gates upload/replace/delete;
+    `can_access_class()` (teacher/admin/parent-in-class) gates read/signed-URL.
+- **Client-side compression** (`browser-image-compression`): ~1 MB / 1280px max before
+  upload — never full size, for slow connections and low storage cost.
+- **Read receipts → generic `read_receipts`** (target_type digest/incident/announcement)
+  so Phases 4 & 6 reuse it. Parents tap **Үзсэн** (explicit confirmation the director can
+  see); teachers/admins can read receipts in their kindergarten, parents only their own.
+- **Photo consent:** enforced as teacher guidance; group-photo access stays class-wide
+  (per-child face handling is out of scope for the pilot).
+- **Proof:** `npm run test:phase3` asserts digest RLS, receipts, and — importantly — the
+  Storage bucket policies (right people upload/read, everyone else blocked).
+
+## Phase 3.5 — Platform layer (SaaS owner) (2026-07-02)
+
+Rework prompted by a product review: the operator had no place in the system and
+anyone could self-register a kindergarten.
+
+- **`platform_admins`** — the SaaS owner sits ABOVE all tenants. Rows are added only via
+  SQL (no API insert path); bootstrap grants 4lskitta@gmail.com. `is_platform_admin()`
+  gates all platform RPCs in the database, not the UI.
+- **Director signup is gated.** `create_kindergarten` now requires a single-use
+  **director code** from `director_invites` (platform-level, mintable only by the owner).
+  Same invite-code UX as teachers/parents — one consistent mental model, no SMS/email infra.
+- **Commercial state on `kindergartens`:** `status` trial/active/suspended +
+  `trial_ends_at` (creation + 30 days) + `notes`. **Manual control** at pilot scale —
+  the owner flips statuses by hand (relationship business), no auto-suspend.
+- **Suspension blocks everyone** (admin, teachers, parents) with a polite Mongolian page
+  (`/suspended`); enforced in `requireProfile`, data untouched. This is app-level, not
+  RLS-level — subscription gating is a business rule, not a privacy boundary.
+- **Privacy stance for the pitch:** the platform owner sees **aggregate counts only**
+  (`platform_overview()` returns numbers) — never children's names, photos, or messages.
+- **`/platform` dashboard:** kindergarten list w/ counts + status controls + delete
+  (cleanup of test tenants), director-code generator.
+- **Tests now need `SUPABASE_SERVICE_ROLE_KEY`** in `.env.local` to mint director codes
+  (trusted server context). `npm run test:platform` proves the gating: no code = no
+  kindergarten; ordinary users can't mint codes/see overview; codes are single-use;
+  a kindergarten admin can't change their own subscription status.
+
+## Phase 4 — Incident pings (2026-07-03)
+
+- **Templates live in the DB** (`incident_templates`), not the dictionary: they're
+  content, not UI chrome. Built-ins ship with `kindergarten_id NULL` (visible to all);
+  admins can add per-kindergarten custom ones later. 8 Mongolian built-ins seeded.
+- **`incident_pings`** snapshot the template text (`template_label`) so history stays
+  correct even if a template is edited/deleted later.
+- **Privacy rule (stricter than digests):** an incident is visible ONLY to that child's
+  parents + their teacher + admin. A *classmate's* parent sees nothing — enforced by
+  new `can_write_child()` / `can_access_child()` helpers used by both table RLS and the
+  new **private `incident-photos` bucket** (paths = `{child_id}/...`).
+- **Notifications:** `notifications.type` extended with `'incident'`; a trigger on
+  insert alerts each linked parent (same DB-side pattern as absences). The parent
+  dashboard banner now renders both alert types.
+- **Read receipts** reuse `read_receipts` with `target_type='incident'` via a
+  generalized `markTargetSeen()` action (announcements will reuse it in Phase 6).
+- **Proof:** `npm run test:phase4` — the key case has two children in the SAME class
+  with different parents, asserting the classmate's parent can neither read the incident
+  nor sign its photo URL; plus teacher scoping, no parent writes, notification fan-out.
+
+## Phase 5 — Messaging (Зурвас) (2026-07-03)
+
+- **Threads are (teacher, parent, child)** — every conversation has child context, and
+  a parent with 2 kids (or a teacher↔parent pair with siblings) gets separate threads.
+  No group chats.
+- **Thread creation only via `get_or_create_thread()` RPC**, which validates the pairing
+  in the DB: caller is a participant, parent is linked to the child, teacher teaches the
+  child's class. Unique constraint = re-opening returns the same thread.
+- **Messages are immutable** (no UPDATE/DELETE policies): proper records, nobody can
+  rewrite history. Read-marking goes through `mark_thread_read()` RPC instead.
+  Sender identity can't be spoofed (`sender_id = auth.uid()` in the INSERT policy).
+- **Counterpart visibility:** new `is_message_counterpart()` policy lets a teacher see
+  names of their class's parents and vice versa — the minimum needed to pick a person
+  to message. Teachers also gained SELECT on their class's parent↔child links.
+- **No websockets:** the chat polls (`router.refresh()` every 8s) + optimistic append
+  on send. Simple, free-tier friendly, fine at pilot scale; Supabase Realtime can be
+  swapped in later without schema changes.
+- **Unread badges** come straight from `messages.read_at` via `count_unread_messages()`
+  — messaging does NOT create `notifications` rows (would double-track state).
+- **Proof:** `npm run test:phase5` — pairing validation (wrong child / wrong teacher /
+  third party rejected), outsider read/write blocked, spoofed sender blocked, message
+  immutability, unread count + mark-read.
+
+## Phase 5.5 — Brightwheel-style activity model (2026-07-03)
+
+Rework prompted by a UX review: teachers are tired; three separate flows (digest /
+incident / attendance) were three things to learn. We copied Brightwheel's proven
+structure instead of inventing our own.
+
+- **One `activities` table, one row per child** (types: photo, meal, nap, note,
+  incident). Multi-select posting fans out client-side in a single INSERT (grouped by
+  `batch_id`); the per-row RLS `WITH CHECK` rejects a whole batch if any child isn't
+  the teacher's. Replaces `daily_digests` + `incident_pings` (dropped; no real data).
+- **Privacy falls out of the structure:** every row is child-scoped
+  (`can_access_child`), so "a parent sees only their own child's timeline" and
+  "incidents are private" are the same rule — no special cases.
+- **Teacher UX = one gesture:** home is a room view (initial-avatars + today's
+  attendance dots); a single **+ Бүртгэх** button → type → children (Бүгд) → note/photo
+  → save. Attendance keeps its dedicated 60-second flow (absence-alert pipeline).
+- **Photo consent enforced in the flow:** for group photos (type=photo), non-consenting
+  children are unselectable and excluded from "Бүгд".
+- **Photos:** routine types = ONE upload to the class bucket (shared by the batch);
+  incidents = a private copy per child in `incident-photos`. Bucket id `digest-photos`
+  kept (renaming would orphan tested policies) but code calls it `CLASS_BUCKET`.
+- **Parent home = child timeline** grouped by day (replaces digest feed + incidents
+  pages). Үзсэн receipts only on incident cards (+ announcements in Phase 6).
+- **Avatars:** colored initials for now; profile photos deferred.
+- **Tests:** `test:activities` replaces the digest/incident suites — fan-out visibility
+  (each parent sees exactly their child's row), batch smuggling rejected, classmate
+  incident privacy, notification fan-out, both buckets.
+
+## Phase 6 — Announcements + PWA (2026-07-04)
+
+- **`announcements`:** kindergarten-wide posts; read by every member (teachers AND
+  parents), written only by the admin. No notifications-table rows — unread ones are
+  simply highlighted at the top of the parent home / teacher room until Үзсэн.
+- **Read receipts** reuse `read_receipts` (`target_type='announcement'`, reserved since
+  0003). The admin's announcements page shows a ✓ X/Y read count per post (Y = parents
+  in the kindergarten).
+- **PWA:** `src/app/manifest.ts` (Next 16 convention → `/manifest.webmanifest`),
+  standalone display, `lang: mn`, sky-500 theme. Icons generated by
+  `scripts/generate-icons.mjs` (sharp, dev-only) — 192/512 + maskable + apple-touch
+  (iOS ignores the manifest; `appleWebApp` metadata covers it). Parents can now
+  "Add to Home Screen" and get an app-like experience.
+- **Global `loading.tsx`:** spinner + Mongolian text during route transitions —
+  meaningful feedback on slow connections.
+- **Proof:** `npm run test:phase6` — admin-only posting, kindergarten-wide reads,
+  cross-tenant isolation, receipts + admin read-count.
+
+**Pilot feature set complete (Phases 0–6).** Remaining before onboarding a real
+kindergarten: Mongolian string review by the native speaker, deploy to Vercel,
+re-enable email confirmation, and a manual walkthrough on a real Android phone.
+
+## Phase 7a — Professional polish: navigation + admin management (2026-07-04)
+
+UX review against Brightwheel/HiMama identified 4 blocks (A nav, B teacher speed,
+C smoothness, D admin CRUD). Built A+D first per user choice; B and C remain.
+
+- **Bottom tab bar** (`BottomNav`, rendered by role layouts): teacher 🏠Анги/💬/👤,
+  parent 🏠Нүүр/💬/👤, admin 🏠/📣Зарлал/👤. Shown only on tab-ROOT screens
+  (usePathname check) — detail flows (compose, chat, attendance) keep full-height
+  layouts like real chat/camera apps. Teacher's + button became a FAB above the bar.
+- **`/profile` page** (all roles + platform admin): identity card (avatar, role,
+  kindergarten, email), edit own name (profiles_update_own RLS), change password
+  (supabase.auth.updateUser), logout. Apps without a profile area read as prototypes.
+- **Admin management (no migration needed** — the `for all` admin RLS policies from
+  0001 already covered update/delete): rename/delete classes (delete blocked by FK
+  restrict while children exist, surfaced in Mongolian), edit child (name / move
+  class / photo consent), view + unlink linked parents, delete child (cascades),
+  revoke UNUSED invites (used ones kept as audit trail). Bottom-sheet edit dialogs.
+- Onboarding screens also gained a logout button (was a dead end).
+
+## Phase 7b — Teacher speed (2026-07-04)
+
+- **Tap-to-mark attendance on the room view:** tapping a child card toggles
+  Ирсэн ↔ Ирээгүй optimistically (rolls back on failure) via the same upsert
+  action as the bulk flow, so the absence-alert trigger still fires/clears.
+  The bulk Ирц screen remains for the morning sweep.
+- **Бүгд preselected** when the teacher picks Хоол or Унтлага (they're almost
+  always whole-class) — one less tap on the two most common posts.
+- **Most-used templates float to the top:** the compose page counts this
+  teacher's last 100 incident posts and sorts templates by personal usage.
+- **Multi-photo posts (≤5):** `activities.photo_path` → `photo_paths text[]`
+  (migration 0009). Routine posts upload each photo once to the class bucket;
+  incidents copy each photo per child folder. Parent timeline renders a photo
+  grid (1 = full width, 2+ = squares).
+
+## Phase 7c — Smoothness (2026-07-04)
+
+- **Thumbnails:** every upload now also stores a ~320px `-thumb.jpg` next to the
+  full image (same bucket → same RLS). The timeline loads thumbs (a few KB);
+  tapping opens a fullscreen `PhotoViewer` that fetches the full image only
+  then. Old photos without thumbs fall back to the full image. THE win on slow
+  Mongolian mobile internet.
+- **Realtime chat:** `messages` added to the `supabase_realtime` publication
+  (migration 0010); the chat subscribes to INSERTs on its thread (RLS still
+  filters delivery), marks incoming as read while open, and keeps a 30s poll
+  only as a websocket-drop fallback (was 8s polling).
+- **Skeleton loaders** for the teacher room and parent timeline (route-level
+  loading.tsx) — perceived speed while data loads.
+- **Save toast:** after logging an activity the teacher lands back on the room
+  with a "✓ Хадгалагдлаа" pill (via `?saved=1`, self-clearing).
+- **Relative dates:** timeline headers, attendance history, and thread list say
+  Өнөөдөр/Өчигдөр for the two most recent days.
