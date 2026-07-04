@@ -58,6 +58,7 @@ export default async function LogActivity({
       <AppHeader
         title={(cls as { name: string }).name}
         subtitle={t.activity.log}
+        backHref="/teacher"
       />
       <main className="mx-auto w-full max-w-md p-4">
         <LogForm

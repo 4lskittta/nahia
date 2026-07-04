@@ -41,7 +41,7 @@ export default async function AdminAnnouncements() {
 
   return (
     <div className="min-h-dvh">
-      <AppHeader title={t.announcement.title} subtitle={profile.full_name} />
+      <AppHeader title={t.announcement.title} subtitle={profile.full_name} backHref="/admin" />
       <main className="mx-auto w-full max-w-md space-y-6 p-4 pb-24">
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-slate-500">

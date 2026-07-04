@@ -39,6 +39,7 @@ export default async function ChildAttendanceHistory({
       <AppHeader
         title={(child as { full_name: string }).full_name}
         subtitle={t.attendance.history}
+        backHref="/parent"
       />
       <main className="mx-auto w-full max-w-md space-y-2 p-4">
         {rows.length === 0 ? (

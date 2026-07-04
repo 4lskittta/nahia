@@ -27,7 +27,7 @@ export default async function LogClassPicker() {
 
   return (
     <div className="min-h-dvh">
-      <AppHeader title={t.activity.log} subtitle={t.attendance.chooseClass} />
+      <AppHeader title={t.activity.log} subtitle={t.attendance.chooseClass} backHref="/teacher" />
       <main className="mx-auto w-full max-w-md space-y-3 p-4">
         {classes.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">

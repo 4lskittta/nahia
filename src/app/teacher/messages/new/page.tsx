@@ -39,7 +39,7 @@ export default async function TeacherNewThread() {
 
   return (
     <div className="min-h-dvh">
-      <AppHeader title={t.message.newThread} subtitle={t.message.chooseParent} />
+      <AppHeader title={t.message.newThread} subtitle={t.message.chooseParent} backHref="/teacher/messages" />
       <main className="mx-auto w-full max-w-md space-y-5 p-4">
         {classes.map((cls) => (
           <section key={cls.id} className="space-y-2">

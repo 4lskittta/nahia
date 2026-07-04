@@ -55,6 +55,7 @@ export default async function TakeAttendance({
       <AppHeader
         title={(cls as { name: string } | null)?.name ?? t.attendance.title}
         subtitle={`${t.attendance.title} · ${formatDate(today)}`}
+        backHref="/teacher"
       />
       <main className="mx-auto w-full max-w-md p-4">
         {kids.length === 0 ? (
