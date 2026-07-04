@@ -91,7 +91,8 @@ export default async function TeacherRoom({
     .filter((c): c is NonNullable<typeof c> => c !== null);
 
   return (
-    <div className="min-h-dvh pb-24">
+    // pb-40: last child cards must scroll clear of both the FAB and the tab bar.
+    <div className="min-h-dvh pb-40">
       <AppHeader title={t.teacher.dashboard} subtitle={profile.full_name} />
       {saved && <Toast text={t.activity.saved} />}
       <main className="mx-auto w-full max-w-md space-y-5 p-4">

@@ -47,7 +47,11 @@ export function NameForm({ initialName }: { initialName: string }) {
           setDone(false);
         }}
       />
-      <Button type="submit" disabled={busy || !name.trim()}>
+      <Button
+        type="submit"
+        className="shrink-0 whitespace-nowrap"
+        disabled={busy || !name.trim()}
+      >
         {done ? "✓" : t.common.save}
       </Button>
     </form>
@@ -89,7 +93,11 @@ export function PasswordForm() {
             setDone(false);
           }}
         />
-        <Button type="submit" disabled={busy || password.length < 6}>
+        <Button
+          type="submit"
+          className="shrink-0 whitespace-nowrap"
+          disabled={busy || password.length < 6}
+        >
           {t.profile.changePassword}
         </Button>
       </div>

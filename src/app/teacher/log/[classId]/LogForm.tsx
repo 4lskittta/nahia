@@ -72,6 +72,10 @@ export function LogForm({
     } else if (next === "meal" || next === "nap") {
       // Meals/naps are almost always whole-class → Бүгд preselected (one tap saved).
       setSelected(new Set(childrenList.map((c) => c.id)));
+    } else if (next === "incident") {
+      // Incidents are private and usually about ONE child — never inherit a
+      // whole-class selection from a previous type. Force a deliberate choice.
+      setSelected(new Set());
     }
   }
 

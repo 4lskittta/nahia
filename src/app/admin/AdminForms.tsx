@@ -35,7 +35,11 @@ export function AddClassForm() {
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
-      <Button type="submit" disabled={busy || !name.trim()}>
+      <Button
+        type="submit"
+        className="shrink-0 whitespace-nowrap"
+        disabled={busy || !name.trim()}
+      >
         {t.admin.addClass}
       </Button>
     </form>
