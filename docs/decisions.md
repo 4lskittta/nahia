@@ -266,3 +266,26 @@ C smoothness, D admin CRUD). Built A+D first per user choice; B and C remain.
   with a "✓ Хадгалагдлаа" pill (via `?saved=1`, self-clearing).
 - **Relative dates:** timeline headers, attendance history, and thread list say
   Өнөөдөр/Өчигдөр for the two most recent days.
+
+## Phase 7d — Warm brand redesign + information-first dashboards (2026-07-04)
+
+Prompted by "it looks too plain to sell." Research: Brightwheel/Famly/director-
+dashboard patterns. Diagnosis: (1) no visual identity, (2) dashboards were
+button lists instead of information, (3) no per-type visual language.
+
+- **Identity: "warm & sunny"** (user's pick). Custom `brand` orange scale
+  (Tailwind v4 @theme tokens) + stone neutrals replacing sky/slate everywhere;
+  regenerated PWA icons + manifest/theme colors to match; platform "trial"
+  badge moved to violet to avoid clashing with brand orange.
+- **Per-type color language:** timeline chips — 📷 violet, 🍚 orange, 😴 indigo,
+  📝 teal, ⚠️ amber. Feeds became scannable at a glance.
+- **Parent home leads with the child:** gradient hero card (initial-avatar,
+  class, today's Ирсэн/Ирээгүй/Тэмдэглээгүй badge, 30-day attendance %) linking
+  to history. Quick-action grid removed (tab bar covers messages; a badge
+  shortcut appears only when unread > 0).
+- **Teacher room leads with today:** present/absent/unmarked stat chips + a
+  present-ratio per class section header.
+- **Admin leads with the morning numbers:** children/teachers/parents stat
+  tiles + today's attendance per class with progress bars — the "director
+  dashboard" from the research, built from existing data (no schema change).
+- Friendly EmptyState component, button press animation, gradient landing/login.
