@@ -25,17 +25,17 @@ export function AnnouncementCard({ item }: { item: AnnouncementItem }) {
     <article
       className={[
         "rounded-2xl border bg-white p-4",
-        seen ? "border-slate-200" : "border-sky-300 bg-sky-50",
+        seen ? "border-stone-200" : "border-brand-300 bg-brand-50",
       ].join(" ")}
     >
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-semibold">📣 {item.title}</h3>
-        <span className="shrink-0 text-xs text-slate-400">
+        <span className="shrink-0 text-xs text-stone-400">
           {formatDate(item.date)}
         </span>
       </div>
       {item.body && (
-        <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
+        <p className="mt-1 whitespace-pre-wrap text-sm text-stone-700">
           {item.body}
         </p>
       )}
@@ -54,7 +54,7 @@ export function AnnouncementCard({ item }: { item: AnnouncementItem }) {
               setSeen(true);
               router.refresh();
             }}
-            className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-white"
+            className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-semibold text-white"
           >
             {t.activity.markSeen}
           </button>

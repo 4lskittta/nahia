@@ -59,7 +59,7 @@ export default async function TakeAttendance({
       />
       <main className="mx-auto w-full max-w-md p-4">
         {kids.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+          <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-stone-500">
             {t.admin.noChildren}
           </div>
         ) : (

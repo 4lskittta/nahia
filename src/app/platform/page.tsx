@@ -16,7 +16,7 @@ const STATUS_LABEL: Record<KindergartenStatus, string> = {
 };
 
 const STATUS_STYLE: Record<KindergartenStatus, string> = {
-  trial: "bg-amber-100 text-amber-800",
+  trial: "bg-violet-100 text-violet-700",
   active: "bg-emerald-100 text-emerald-700",
   suspended: "bg-red-100 text-red-700",
 };
@@ -49,26 +49,26 @@ export default async function PlatformDashboard() {
       <main className="mx-auto w-full max-w-md space-y-8 p-4">
         {/* Director codes */}
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-500">
+          <h2 className="text-sm font-semibold text-stone-500">
             {t.platform.directorCodes}
           </h2>
           <DirectorCodePanel />
           {codeList.length === 0 ? (
-            <p className="text-sm text-slate-500">{t.platform.noCodes}</p>
+            <p className="text-sm text-stone-500">{t.platform.noCodes}</p>
           ) : (
             <ul className="space-y-2">
               {codeList.map((c) => (
                 <li
                   key={c.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3"
+                  className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3"
                 >
                   <div>
                     <span className="font-mono tracking-widest">{c.code}</span>
                     {c.note && (
-                      <div className="text-xs text-slate-500">{c.note}</div>
+                      <div className="text-xs text-stone-500">{c.note}</div>
                     )}
                   </div>
-                  <span className="text-sm text-slate-500">
+                  <span className="text-sm text-stone-500">
                     {c.used_at ? t.admin.used : t.admin.unused}
                   </span>
                 </li>
@@ -79,11 +79,11 @@ export default async function PlatformDashboard() {
 
         {/* Kindergartens */}
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-500">
+          <h2 className="text-sm font-semibold text-stone-500">
             {t.platform.kindergartens}
           </h2>
           {kgs.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+            <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-stone-500">
               {t.platform.noKindergartens}
             </div>
           ) : (
@@ -91,7 +91,7 @@ export default async function PlatformDashboard() {
               {kgs.map((kg) => (
                 <li
                   key={kg.id}
-                  className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4"
+                  className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">{kg.name}</span>
@@ -101,13 +101,13 @@ export default async function PlatformDashboard() {
                       {STATUS_LABEL[kg.status]}
                     </span>
                   </div>
-                  <div className="text-sm text-slate-500">
+                  <div className="text-sm text-stone-500">
                     {kg.teacher_count} {t.platform.teachers} ·{" "}
                     {kg.parent_count} {t.platform.parents} ·{" "}
                     {kg.child_count} {t.platform.children}
                   </div>
                   {kg.trial_ends_at && (
-                    <div className="text-sm text-slate-500">
+                    <div className="text-sm text-stone-500">
                       {t.platform.trialEnds}: {formatDate(kg.trial_ends_at)}
                     </div>
                   )}

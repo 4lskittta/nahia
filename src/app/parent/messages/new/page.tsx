@@ -59,7 +59,7 @@ export default async function ParentNewThread() {
       <main className="mx-auto w-full max-w-md space-y-5 p-4">
         {kids.map((child) => (
           <section key={child.id} className="space-y-2">
-            <h2 className="text-sm font-semibold text-slate-500">
+            <h2 className="text-sm font-semibold text-stone-500">
               {child.full_name} · {child.classes?.name ?? ""}
             </h2>
             {(teachersByClass.get(child.class_id) ?? []).map((tch) => (

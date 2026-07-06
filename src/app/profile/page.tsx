@@ -47,14 +47,14 @@ export default async function ProfilePage() {
       <AppHeader title={t.profile.title} />
       <main className="mx-auto w-full max-w-md space-y-6 p-4 pb-24">
         {/* Identity card */}
-        <section className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <section className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4">
           <Avatar name={profile.full_name} />
           <div className="min-w-0">
             <div className="truncate font-semibold">{profile.full_name}</div>
-            <div className="text-sm text-slate-500">
+            <div className="text-sm text-stone-500">
               {ROLE_LABEL[profile.role]} · {user.email}
             </div>
-            <div className="text-sm text-slate-500">
+            <div className="text-sm text-stone-500">
               {t.profile.kindergarten}:{" "}
               {(kg as { name: string } | null)?.name ?? "—"}
             </div>

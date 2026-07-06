@@ -29,10 +29,10 @@ export function StartThreadButton({
         // On success startThread redirects; we only get here on error.
         if (res?.error) setBusy(false);
       }}
-      className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-sky-400 disabled:opacity-50"
+      className="w-full rounded-2xl border border-stone-200 bg-white p-4 text-left hover:border-brand-400 disabled:opacity-50"
     >
       <div className="font-semibold">{label}</div>
-      <div className="text-sm text-slate-500">{sublabel}</div>
+      <div className="text-sm text-stone-500">{sublabel}</div>
     </button>
   );
 }

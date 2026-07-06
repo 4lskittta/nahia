@@ -55,7 +55,7 @@ export function AttendanceForm({
 
   return (
     <div>
-      <p className="mb-3 text-sm text-slate-500">{t.attendance.markAbsentHint}</p>
+      <p className="mb-3 text-sm text-stone-500">{t.attendance.markAbsentHint}</p>
 
       <ul className="space-y-2">
         {rows.map((r) => {
@@ -68,7 +68,7 @@ export function AttendanceForm({
                 className={[
                   "flex w-full items-center justify-between rounded-2xl border p-4 text-left transition-colors",
                   present
-                    ? "border-slate-200 bg-white"
+                    ? "border-stone-200 bg-white"
                     : "border-red-300 bg-red-50",
                 ].join(" ")}
               >
@@ -90,9 +90,9 @@ export function AttendanceForm({
       </ul>
 
       {/* Sticky save bar so it's always reachable with a thumb. */}
-      <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white p-4">
+      <div className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-white p-4">
         <div className="mx-auto flex w-full max-w-md items-center gap-3">
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-stone-500">
             {t.attendance.absent}: {absentCount}
           </span>
           <Button

@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import { formatRelativeDate } from "@/lib/date";
+import { formatRelativeDate, ulaanbaatarToday } from "@/lib/date";
 import { CLASS_BUCKET, INCIDENT_BUCKET, thumbPath } from "@/lib/photos";
 import { AppHeader } from "@/components/AppHeader";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
+import { EmptyState } from "@/components/EmptyState";
 import { AlertList, type Alert } from "./AlertList";
 import { TimelineCard, type TimelineItem } from "./TimelineCard";
 import type { ActivityType } from "@/types/models";
@@ -21,6 +22,11 @@ export default async function ParentDashboard() {
 
   const supabase = await createClient();
 
+  const today = ulaanbaatarToday();
+  const monthAgo = new Date(Date.now() - 30 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
   const [
     { data: children },
     { data: notifs },
@@ -28,6 +34,7 @@ export default async function ParentDashboard() {
     { data: activities },
     { data: receipts },
     { data: announcements },
+    { data: attendance },
   ] = await Promise.all([
     supabase.from("children").select("id, full_name, classes(name)").order("full_name"),
     supabase
@@ -50,6 +57,11 @@ export default async function ParentDashboard() {
       .select("id, title, body, created_at")
       .order("created_at", { ascending: false })
       .limit(5),
+    // Last 30 days of this parent's children's attendance (hero card stats).
+    supabase
+      .from("attendance_records")
+      .select("child_id, date, status")
+      .gte("date", monthAgo),
   ]);
   const unread = Number(unreadCount ?? 0);
 
@@ -58,6 +70,20 @@ export default async function ParentDashboard() {
     full_name: string;
     classes: { name: string } | null;
   }[];
+
+  // Per child: today's status + last-30-days present rate.
+  const attRows = (attendance ?? []) as {
+    child_id: string;
+    date: string;
+    status: "present" | "absent";
+  }[];
+  function childStats(childId: string) {
+    const mine = attRows.filter((r) => r.child_id === childId);
+    const todayStatus = mine.find((r) => r.date === today)?.status ?? null;
+    const present = mine.filter((r) => r.status === "present").length;
+    const rate = mine.length > 0 ? Math.round((present / mine.length) * 100) : null;
+    return { todayStatus, rate };
+  }
 
   const alerts: Alert[] = ((notifs ?? []) as unknown as {
     id: string;
@@ -160,10 +186,61 @@ export default async function ParentDashboard() {
       <main className="mx-auto w-full max-w-md space-y-6 p-4 pb-24">
         <AlertList alerts={alerts} />
 
+        {/* Child hero card(s): who this app is about, front and center */}
+        <section className="space-y-3">
+          {kids.map((child) => {
+            const stats = childStats(child.id);
+            return (
+              <Link
+                key={child.id}
+                href={`/parent/attendance/${child.id}`}
+                className="block rounded-3xl bg-gradient-to-br from-brand-400 to-brand-600 p-5 text-white shadow-lg shadow-brand-500/30"
+              >
+                <div className="flex items-center gap-4">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/25 text-2xl font-bold ring-2 ring-white/60">
+                    {child.full_name.charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-lg font-bold">
+                      {child.full_name}
+                    </div>
+                    <div className="text-sm text-white/85">
+                      {child.classes?.name ?? ""}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span
+                      className={[
+                        "rounded-full px-3 py-1 text-sm font-bold",
+                        stats.todayStatus === "present"
+                          ? "bg-emerald-400/90 text-emerald-950"
+                          : stats.todayStatus === "absent"
+                            ? "bg-red-500 text-white"
+                            : "bg-white/25 text-white",
+                      ].join(" ")}
+                    >
+                      {stats.todayStatus === "present"
+                        ? `✓ ${t.attendance.present}`
+                        : stats.todayStatus === "absent"
+                          ? t.attendance.absent
+                          : t.attendance.unmarked}
+                    </span>
+                    {stats.rate !== null && (
+                      <div className="mt-1.5 text-xs text-white/85">
+                        {t.parent.monthRate}: {stats.rate}%
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </section>
+
         {/* Announcements */}
         {announcementItems.length > 0 && (
           <section className="space-y-2">
-            <h2 className="text-sm font-semibold text-slate-500">
+            <h2 className="text-sm font-semibold text-stone-500">
               {t.announcement.title}
             </h2>
             {announcementItems.map((a) => (
@@ -172,44 +249,30 @@ export default async function ParentDashboard() {
           </section>
         )}
 
-        {/* Quick actions */}
-        <div className="grid grid-cols-2 gap-3">
+        {/* Unread messages shortcut (badge lives here; the tab bar has no data) */}
+        {unread > 0 && (
           <Link
             href="/parent/messages"
-            className="flex items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-white p-3 font-semibold text-sky-600"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-brand-200 bg-white p-3 font-semibold text-brand-600 shadow-sm"
           >
-            {t.message.title}
-            {unread > 0 && (
-              <span className="rounded-full bg-sky-500 px-2 py-0.5 text-xs font-bold text-white">
-                {unread}
-              </span>
-            )}
+            💬 {t.message.title}
+            <span className="rounded-full bg-brand-500 px-2 py-0.5 text-xs font-bold text-white">
+              {unread}
+            </span>
           </Link>
-          {kids.map((child) => (
-            <Link
-              key={child.id}
-              href={`/parent/attendance/${child.id}`}
-              className="flex items-center justify-center rounded-2xl border border-sky-200 bg-white p-3 text-center font-semibold text-sky-600"
-            >
-              {t.attendance.title}
-              {kids.length > 1 && ` · ${child.full_name}`}
-            </Link>
-          ))}
-        </div>
+        )}
 
         {/* Timeline */}
         <section className="space-y-4">
-          <h2 className="text-sm font-semibold text-slate-500">
+          <h2 className="text-sm font-semibold text-stone-500">
             {t.activity.timeline}
           </h2>
           {byDate.size === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
-              {t.activity.timelineEmpty}
-            </div>
+            <EmptyState emoji="🧸" text={t.activity.timelineEmpty} />
           ) : (
             [...byDate.entries()].map(([date, dayItems]) => (
               <div key={date} className="space-y-2">
-                <h3 className="text-xs font-semibold text-slate-400">
+                <h3 className="text-xs font-semibold text-stone-400">
                   {formatRelativeDate(date)}
                 </h3>
                 {dayItems.map((item) => (

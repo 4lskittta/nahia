@@ -109,7 +109,7 @@ export function Chat({
     <>
       <main className="mx-auto w-full max-w-md flex-1 space-y-2 p-4 pb-24">
         {messages.length === 0 && (
-          <p className="py-10 text-center text-slate-400">
+          <p className="py-10 text-center text-stone-400">
             {t.message.noMessages}
           </p>
         )}
@@ -124,15 +124,15 @@ export function Chat({
                 className={[
                   "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-base",
                   mine
-                    ? "rounded-br-md bg-sky-500 text-white"
-                    : "rounded-bl-md bg-slate-200 text-slate-900",
+                    ? "rounded-br-md bg-brand-500 text-white"
+                    : "rounded-bl-md bg-stone-200 text-stone-900",
                 ].join(" ")}
               >
                 {m.body}
                 <div
                   className={[
                     "mt-0.5 text-right text-[10px]",
-                    mine ? "text-sky-100" : "text-slate-500",
+                    mine ? "text-brand-100" : "text-stone-500",
                   ].join(" ")}
                 >
                   {m.created_at.slice(11, 16)}
@@ -147,7 +147,7 @@ export function Chat({
       {/* Composer pinned to the bottom */}
       <form
         onSubmit={send}
-        className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white p-3"
+        className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-white p-3"
       >
         <div className="mx-auto flex w-full max-w-md items-center gap-2">
           <input
@@ -155,12 +155,12 @@ export function Chat({
             onChange={(e) => setDraft(e.target.value)}
             placeholder={t.message.placeholder}
             maxLength={2000}
-            className="h-11 flex-1 rounded-full border border-slate-300 bg-white px-4 text-base outline-none focus:border-sky-500"
+            className="h-11 flex-1 rounded-full border border-stone-300 bg-white px-4 text-base outline-none focus:border-brand-500"
           />
           <button
             type="submit"
             disabled={busy || !draft.trim()}
-            className="h-11 rounded-full bg-sky-500 px-5 font-semibold text-white disabled:opacity-50"
+            className="h-11 rounded-full bg-brand-500 px-5 font-semibold text-white disabled:opacity-50"
           >
             {t.common.send}
           </button>

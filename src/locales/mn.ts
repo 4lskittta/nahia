@@ -61,6 +61,7 @@ export const mn = {
     noRecords: "Ирцийн бүртгэл алга",
     markAbsentHint: "Ирээгүй хүүхдийг тэмдэглээд хадгална уу",
     tapHint: "Хүүхэд дээр дарж өнөөдрийн ирцийг тэмдэглэнэ",
+    unmarked: "Тэмдэглээгүй",
   },
   alerts: {
     title: "Мэдэгдэл",
@@ -229,6 +230,8 @@ export const mn = {
     noClasses: "Бүлэг алга. Эхний бүлгээ нэмнэ үү.",
     noChildren: "Хүүхэд алга. Хүүхэд нэмнэ үү.",
     noInvites: "Урилга алга.",
+    todayAttendance: "Өнөөдрийн ирц",
+    noAttendanceToday: "Өнөөдөр ирц бүртгэгдээгүй байна",
     deleteClassConfirm: "Энэ бүлгийг устгах уу?",
     classHasChildren: "Бүлэгт хүүхэд байгаа тул устгах боломжгүй",
     deleteChildConfirm:
@@ -247,6 +250,7 @@ export const mn = {
     dashboard: "Эцэг эхийн самбар",
     myChildren: "Миний хүүхдүүд",
     noChildren: "Холбогдсон хүүхэд алга.",
+    monthRate: "Энэ сарын ирц",
     class: "Бүлэг",
   },
   landing: {

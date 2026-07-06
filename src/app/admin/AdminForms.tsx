@@ -85,7 +85,7 @@ export function AddChildForm({ classes }: { classes: ClassOption[] }) {
           </option>
         ))}
       </SelectField>
-      <label className="flex items-center gap-2 text-sm text-slate-700">
+      <label className="flex items-center gap-2 text-sm text-stone-700">
         <input
           type="checkbox"
           className="h-5 w-5"
@@ -192,12 +192,12 @@ export function InvitePanel({
       </Button>
 
       {code && (
-        <div className="rounded-xl bg-sky-50 p-3 text-center">
-          <p className="text-sm text-slate-600">{t.admin.codeCreated}</p>
+        <div className="rounded-xl bg-brand-50 p-3 text-center">
+          <p className="text-sm text-stone-600">{t.admin.codeCreated}</p>
           <p className="my-1 text-2xl font-bold tracking-widest">{code}</p>
           <button
             type="button"
-            className="text-sm text-sky-600 underline"
+            className="text-sm text-brand-600 underline"
             onClick={() => {
               navigator.clipboard.writeText(code);
               setCopied(true);

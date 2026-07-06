@@ -51,16 +51,16 @@ export default async function ThreadPage({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
+      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-stone-200 bg-white px-4 py-3">
         <Link
           href={`${roleHome(profile.role)}/messages`}
-          className="text-xl text-slate-500"
+          className="text-xl text-stone-500"
         >
           ←
         </Link>
         <div>
           <h1 className="text-base font-bold leading-tight">{counterpartName}</h1>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-stone-500">
             {t.message.about}: {th.children?.full_name ?? ""}
           </p>
         </div>

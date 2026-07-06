@@ -20,7 +20,7 @@ export default function OnboardingPage() {
   if (path === "choose") {
     return (
       <Shell title={t.onboarding.title}>
-        <p className="text-slate-600">{t.onboarding.choosePath}</p>
+        <p className="text-stone-600">{t.onboarding.choosePath}</p>
         <div className="flex flex-col gap-3">
           <ChoiceCard
             title={t.onboarding.directorPath}
@@ -72,7 +72,7 @@ function DirectorForm({ router, onBack }: { router: Router; onBack: () => void }
 
   return (
     <Shell title={t.onboarding.directorPath} onBack={onBack}>
-      <p className="text-sm text-slate-600">{t.onboarding.directorDesc}</p>
+      <p className="text-sm text-stone-600">{t.onboarding.directorDesc}</p>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Field
           label={t.onboarding.directorCode}
@@ -162,7 +162,7 @@ function Shell({
       {onBack && (
         <button
           onClick={onBack}
-          className="self-start text-sm text-sky-600 underline"
+          className="self-start text-sm text-brand-600 underline"
         >
           ← {t.common.back}
         </button>
@@ -188,10 +188,10 @@ function ChoiceCard({
   return (
     <button
       onClick={onClick}
-      className="rounded-2xl border border-slate-300 bg-white p-4 text-left hover:border-sky-400"
+      className="rounded-2xl border border-stone-300 bg-white p-4 text-left hover:border-brand-400"
     >
-      <div className="font-semibold text-slate-900">{title}</div>
-      <div className="mt-1 text-sm text-slate-600">{desc}</div>
+      <div className="font-semibold text-stone-900">{title}</div>
+      <div className="mt-1 text-sm text-stone-600">{desc}</div>
     </button>
   );
 }

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
+import { ulaanbaatarToday } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
 import { AddClassForm, AddChildForm, InvitePanel } from "./AdminForms";
 import { ClassRow, ChildRow, InviteRow, type LinkedParent } from "./ManageRows";
@@ -14,25 +15,49 @@ export default async function AdminDashboard() {
   if (profile.role !== "admin") redirect(roleHome(profile.role));
 
   const supabase = await createClient();
+  const today = ulaanbaatarToday();
 
   // Admin RLS lets these read everything within the admin's kindergarten.
-  const [{ data: classes }, { data: children }, { data: invites }, { data: links }] =
-    await Promise.all([
-      supabase.from("classes").select("id, name").order("name"),
-      supabase
-        .from("children")
-        .select("id, full_name, class_id, photo_consent, classes(name)")
-        .order("full_name"),
-      supabase
-        .from("invites")
-        .select("id, code, role, used_at")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("parent_child_links")
-        .select(
-          "id, child_id, parent:profiles!parent_child_links_parent_id_fkey(full_name)",
-        ),
-    ]);
+  const [
+    { data: classes },
+    { data: children },
+    { data: invites },
+    { data: links },
+    { data: profiles },
+    { data: attendance },
+  ] = await Promise.all([
+    supabase.from("classes").select("id, name").order("name"),
+    supabase
+      .from("children")
+      .select("id, full_name, class_id, photo_consent, classes(name)")
+      .order("full_name"),
+    supabase
+      .from("invites")
+      .select("id, code, role, used_at")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("parent_child_links")
+      .select(
+        "id, child_id, parent:profiles!parent_child_links_parent_id_fkey(full_name)",
+      ),
+    supabase.from("profiles").select("role"),
+    supabase
+      .from("attendance_records")
+      .select("child_id, status")
+      .eq("date", today),
+  ]);
+
+  const roleCounts = { teacher: 0, parent: 0 };
+  for (const p of (profiles ?? []) as { role: string }[]) {
+    if (p.role === "teacher") roleCounts.teacher++;
+    if (p.role === "parent") roleCounts.parent++;
+  }
+  const attendanceByChild = new Map(
+    ((attendance ?? []) as { child_id: string; status: string }[]).map((r) => [
+      r.child_id,
+      r.status,
+    ]),
+  );
 
   const classList = (classes ?? []) as { id: string; name: string }[];
   const childList = (children ?? []) as unknown as {
@@ -65,11 +90,70 @@ export default async function AdminDashboard() {
     <div className="min-h-dvh">
       <AppHeader title={t.admin.dashboard} subtitle={profile.full_name} />
       <main className="mx-auto w-full max-w-md space-y-8 p-4 pb-24">
+        {/* At a glance */}
+        <div className="grid grid-cols-3 gap-2">
+          <StatTile value={childList.length} label={t.admin.children} />
+          <StatTile value={roleCounts.teacher} label={t.admin.teachers} />
+          <StatTile value={roleCounts.parent} label={t.entities.parent} />
+        </div>
+
+        {/* Today's attendance per class — the director's morning number */}
+        <Section title={t.admin.todayAttendance}>
+          {classList.length === 0 ? (
+            <Empty text={t.admin.noAttendanceToday} />
+          ) : (
+            <ul className="space-y-2">
+              {classList.map((cls) => {
+                const kidsInClass = childList.filter(
+                  (c) => c.class_id === cls.id,
+                );
+                const present = kidsInClass.filter(
+                  (c) => attendanceByChild.get(c.id) === "present",
+                ).length;
+                const absent = kidsInClass.filter(
+                  (c) => attendanceByChild.get(c.id) === "absent",
+                ).length;
+                const pct =
+                  kidsInClass.length > 0
+                    ? Math.round((present / kidsInClass.length) * 100)
+                    : 0;
+                return (
+                  <li
+                    key={cls.id}
+                    className="rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-sm"
+                  >
+                    <div className="flex items-baseline justify-between">
+                      <span className="font-medium">{cls.name}</span>
+                      <span className="text-sm text-stone-500">
+                        <span className="font-semibold text-emerald-600">
+                          {present}
+                        </span>
+                        /{kidsInClass.length}
+                        {absent > 0 && (
+                          <span className="ml-2 font-semibold text-red-600">
+                            {absent} {t.attendance.absent.toLowerCase()}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100">
+                      <div
+                        className="h-full rounded-full bg-emerald-500"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Section>
+
         <Link
           href="/admin/announcements"
-          className="block rounded-2xl bg-sky-500 p-4 text-center text-lg font-semibold text-white"
+          className="block rounded-2xl bg-brand-500 p-4 text-center text-lg font-semibold text-white shadow-sm shadow-brand-500/30"
         >
-          {t.announcement.title} →
+          📣 {t.announcement.title} →
         </Link>
 
         {/* Classes */}
@@ -150,7 +234,7 @@ function Section({
 }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-semibold text-slate-500">{title}</h2>
+      <h2 className="text-sm font-semibold text-stone-500">{title}</h2>
       {children}
     </section>
   );
@@ -158,8 +242,19 @@ function Section({
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+    <div className="rounded-xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500">
       {text}
+    </div>
+  );
+}
+
+function StatTile({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white px-3 py-3 text-center shadow-sm">
+      <div className="text-2xl font-bold leading-none text-brand-600">
+        {value}
+      </div>
+      <div className="mt-1 text-xs font-medium text-stone-500">{label}</div>
     </div>
   );
 }

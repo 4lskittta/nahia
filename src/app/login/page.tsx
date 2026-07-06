@@ -44,7 +44,12 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-6">
-      <h1 className="text-center text-2xl font-bold">{t.common.appName}</h1>
+      <div className="flex flex-col items-center gap-3">
+        <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-400 to-brand-600 text-3xl shadow-lg shadow-brand-500/30">
+          🏫
+        </div>
+        <h1 className="text-center text-2xl font-bold">{t.common.appName}</h1>
+      </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Field
@@ -82,7 +87,7 @@ export default function LoginPage() {
           setMode(mode === "login" ? "register" : "login");
           setError(null);
         }}
-        className="text-center text-sm text-sky-600 underline"
+        className="text-center text-sm text-brand-600 underline"
       >
         {mode === "login" ? t.auth.noAccount : t.auth.haveAccount}
       </button>

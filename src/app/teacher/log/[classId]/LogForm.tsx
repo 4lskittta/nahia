@@ -158,7 +158,7 @@ export function LogForm({
     <div className="space-y-6">
       {/* 1 — what */}
       <section>
-        <h2 className="mb-2 text-sm font-semibold text-slate-600">
+        <h2 className="mb-2 text-sm font-semibold text-stone-600">
           {t.activity.chooseType}
         </h2>
         <div className="grid grid-cols-5 gap-2">
@@ -170,12 +170,12 @@ export function LogForm({
               className={[
                 "flex flex-col items-center gap-1 rounded-2xl border p-2 transition-colors",
                 type === x.key
-                  ? "border-sky-500 bg-sky-50"
-                  : "border-slate-200 bg-white",
+                  ? "border-brand-500 bg-brand-50"
+                  : "border-stone-200 bg-white",
               ].join(" ")}
             >
               <span className="text-2xl">{x.emoji}</span>
-              <span className="text-[11px] text-slate-600">
+              <span className="text-[11px] text-stone-600">
                 {t.activity.types[x.key]}
               </span>
             </button>
@@ -187,7 +187,7 @@ export function LogForm({
       {type && (
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-600">
+            <h2 className="text-sm font-semibold text-stone-600">
               {t.activity.chooseChildren}
             </h2>
             <button
@@ -199,7 +199,7 @@ export function LogForm({
               }
               className={[
                 "rounded-full px-3 py-1 text-sm font-semibold",
-                allSelected ? "bg-sky-500 text-white" : "bg-slate-200 text-slate-700",
+                allSelected ? "bg-brand-500 text-white" : "bg-stone-200 text-stone-700",
               ].join(" ")}
             >
               {t.activity.all}
@@ -218,17 +218,17 @@ export function LogForm({
                     className={[
                       "flex w-full items-center gap-2 rounded-2xl border p-3 text-left transition-colors",
                       disabled
-                        ? "border-slate-100 bg-slate-50 opacity-40"
+                        ? "border-stone-100 bg-stone-50 opacity-40"
                         : on
-                          ? "border-sky-500 bg-sky-50"
-                          : "border-slate-200 bg-white",
+                          ? "border-brand-500 bg-brand-50"
+                          : "border-stone-200 bg-white",
                     ].join(" ")}
                   >
                     <Avatar name={child.full_name} size="sm" />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">
                       {child.full_name}
                     </span>
-                    {on && <span className="text-sky-500">✓</span>}
+                    {on && <span className="text-brand-500">✓</span>}
                   </button>
                 </li>
               );
@@ -240,7 +240,7 @@ export function LogForm({
       {/* 3 — incident template */}
       {type === "incident" && (
         <section>
-          <h2 className="mb-2 text-sm font-semibold text-slate-600">
+          <h2 className="mb-2 text-sm font-semibold text-stone-600">
             {t.incident.chooseTemplate}
           </h2>
           <ul className="space-y-2">
@@ -252,8 +252,8 @@ export function LogForm({
                   className={[
                     "w-full rounded-2xl border p-3 text-left transition-colors",
                     templateId === tpl.id
-                      ? "border-sky-500 bg-sky-50 font-semibold"
-                      : "border-slate-200 bg-white",
+                      ? "border-brand-500 bg-brand-50 font-semibold"
+                      : "border-stone-200 bg-white",
                   ].join(" ")}
                 >
                   {tpl.label}
@@ -270,7 +270,7 @@ export function LogForm({
       {/* 4 — note */}
       {type && (
         <section>
-          <h2 className="mb-2 text-sm font-semibold text-slate-600">
+          <h2 className="mb-2 text-sm font-semibold text-stone-600">
             {type === "incident" ? t.incident.optionalNote : t.activity.note}
           </h2>
           <textarea
@@ -278,7 +278,7 @@ export function LogForm({
             onChange={(e) => setNote(e.target.value)}
             placeholder={t.activity.notePlaceholder}
             rows={2}
-            className="w-full rounded-xl border border-slate-300 p-3 text-base outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+            className="w-full rounded-xl border border-stone-300 p-3 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
           />
         </section>
       )}
@@ -286,7 +286,7 @@ export function LogForm({
       {/* 5 — photos (up to 5 per post) */}
       {type && PHOTO_TYPES.includes(type) && (
         <section>
-          <h2 className="mb-2 text-sm font-semibold text-slate-600">
+          <h2 className="mb-2 text-sm font-semibold text-stone-600">
             {t.common.photo}
           </h2>
           <div className="grid grid-cols-3 gap-2">
@@ -310,7 +310,7 @@ export function LogForm({
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-100 text-3xl text-slate-400"
+                className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-stone-300 bg-stone-100 text-3xl text-stone-400"
               >
                 +
               </button>
@@ -342,9 +342,9 @@ export function LogForm({
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {/* Sticky save */}
-      <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white p-4">
+      <div className="fixed inset-x-0 bottom-0 border-t border-stone-200 bg-white p-4">
         <div className="mx-auto flex w-full max-w-md items-center gap-3">
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-stone-500">
             {selected.size} {t.activity.selectedCount}
           </span>
           <Button

@@ -9,12 +9,16 @@ import type { ActivityType } from "@/types/models";
 
 const t = getDictionary();
 
-const TYPE_EMOJI: Record<ActivityType, string> = {
-  photo: "📷",
-  meal: "🍚",
-  nap: "😴",
-  note: "📝",
-  incident: "⚠️",
+// Each activity type gets its own pastel — the feed becomes scannable at a glance.
+const TYPE_META: Record<
+  ActivityType,
+  { emoji: string; chip: string; label: string }
+> = {
+  photo: { emoji: "📷", chip: "bg-violet-100", label: "text-violet-700" },
+  meal: { emoji: "🍚", chip: "bg-orange-100", label: "text-orange-700" },
+  nap: { emoji: "😴", chip: "bg-indigo-100", label: "text-indigo-700" },
+  note: { emoji: "📝", chip: "bg-teal-100", label: "text-teal-700" },
+  incident: { emoji: "⚠️", chip: "bg-amber-100", label: "text-amber-800" },
 };
 
 export type TimelineItem = {
@@ -38,25 +42,31 @@ export function TimelineCard({ item }: { item: TimelineItem }) {
   return (
     <article
       className={[
-        "overflow-hidden rounded-2xl border bg-white",
-        incident ? "border-amber-300" : "border-slate-200",
+        "overflow-hidden rounded-2xl border bg-white shadow-sm",
+        incident ? "border-amber-300" : "border-stone-200",
       ].join(" ")}
     >
-      <div className="flex items-center gap-2 px-4 pt-3 text-sm">
-        <span className="text-xl">{TYPE_EMOJI[item.type]}</span>
-        <span className="font-semibold text-slate-700">
-          {t.activity.types[item.type]}
-          {item.showChildName && ` · ${item.childName}`}
+      <div className="flex items-center gap-2.5 px-4 pt-3 text-sm">
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg ${TYPE_META[item.type].chip}`}
+        >
+          {TYPE_META[item.type].emoji}
         </span>
-        <span className="ml-auto text-slate-400">{item.time}</span>
+        <span className={`font-semibold ${TYPE_META[item.type].label}`}>
+          {t.activity.types[item.type]}
+          {item.showChildName && (
+            <span className="text-stone-500"> · {item.childName}</span>
+          )}
+        </span>
+        <span className="ml-auto text-stone-400">{item.time}</span>
       </div>
 
       {item.templateLabel && (
-        <p className="px-4 pt-2 font-medium text-slate-900">
+        <p className="px-4 pt-2 font-medium text-stone-900">
           {item.templateLabel}
         </p>
       )}
-      {item.note && <p className="px-4 pt-1 text-slate-700">{item.note}</p>}
+      {item.note && <p className="px-4 pt-1 text-stone-700">{item.note}</p>}
 
       {item.photos.length > 0 && (
         <div
@@ -94,7 +104,7 @@ export function TimelineCard({ item }: { item: TimelineItem }) {
                 setSeen(true);
                 router.refresh();
               }}
-              className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-white"
+              className="rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-semibold text-white"
             >
               {t.activity.markSeen}
             </button>

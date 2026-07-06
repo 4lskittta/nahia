@@ -12,13 +12,13 @@ export function AppHeader({
   backHref?: string;
 }) {
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-stone-200 bg-white px-4 py-3">
       <div className="flex min-w-0 items-center gap-1">
         {backHref && (
           <Link
             href={backHref}
             aria-label="back"
-            className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-slate-500 active:bg-slate-100"
+            className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl text-stone-500 active:bg-stone-100"
           >
             ←
           </Link>
@@ -26,7 +26,7 @@ export function AppHeader({
         <div className="min-w-0">
           <h1 className="truncate text-lg font-bold leading-tight">{title}</h1>
           {subtitle && (
-            <p className="truncate text-xs text-slate-500">{subtitle}</p>
+            <p className="truncate text-xs text-stone-500">{subtitle}</p>
           )}
         </div>
       </div>

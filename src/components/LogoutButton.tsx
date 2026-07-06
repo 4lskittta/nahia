@@ -15,7 +15,7 @@ export function LogoutButton() {
         router.replace("/login");
         router.refresh();
       }}
-      className="text-sm text-slate-500 underline"
+      className="text-sm text-stone-500 underline"
     >
       {t.auth.logout}
     </button>

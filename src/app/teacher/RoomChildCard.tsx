@@ -48,7 +48,7 @@ export function RoomChildCard({
       onClick={tap}
       className={[
         "flex w-full items-center gap-2 rounded-2xl border bg-white p-3 text-left transition-colors",
-        status === "absent" ? "border-red-200 bg-red-50" : "border-slate-200",
+        status === "absent" ? "border-red-200 bg-red-50" : "border-stone-200",
       ].join(" ")}
     >
       <Avatar name={name} size="sm" />
@@ -61,7 +61,7 @@ export function RoomChildCard({
               ? "text-emerald-600"
               : status === "absent"
                 ? "text-red-600"
-                : "text-slate-400",
+                : "text-stone-400",
           ].join(" ")}
         >
           {status === "present"
@@ -75,12 +75,12 @@ export function RoomChildCard({
         className={[
           "h-2.5 w-2.5 shrink-0 rounded-full",
           busy
-            ? "animate-pulse bg-sky-400"
+            ? "animate-pulse bg-brand-400"
             : status === "present"
               ? "bg-emerald-500"
               : status === "absent"
                 ? "bg-red-500"
-                : "bg-slate-300",
+                : "bg-stone-300",
         ].join(" ")}
       />
     </button>

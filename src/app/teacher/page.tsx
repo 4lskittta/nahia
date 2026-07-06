@@ -7,6 +7,7 @@ import { ulaanbaatarToday } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/EmptyState";
 import { RoomChildCard } from "./RoomChildCard";
 import { Toast } from "@/components/Toast";
 import type { AttendanceStatus } from "@/types/models";
@@ -90,6 +91,16 @@ export default async function TeacherRoom({
     .map((a) => a.classes)
     .filter((c): c is NonNullable<typeof c> => c !== null);
 
+  // Today at a glance, across all of this teacher's children.
+  const allKids = classes.flatMap((c) => c.children);
+  const presentCount = allKids.filter(
+    (k) => attendanceByChild.get(k.id) === "present",
+  ).length;
+  const absentCount = allKids.filter(
+    (k) => attendanceByChild.get(k.id) === "absent",
+  ).length;
+  const unmarkedCount = allKids.length - presentCount - absentCount;
+
   return (
     // pb-40: last child cards must scroll clear of both the FAB and the tab bar.
     <div className="min-h-dvh pb-40">
@@ -105,6 +116,27 @@ export default async function TeacherRoom({
           </section>
         )}
 
+        {/* Today at a glance */}
+        {allKids.length > 0 && (
+          <div className="grid grid-cols-3 gap-2">
+            <StatChip
+              value={presentCount}
+              label={t.attendance.present}
+              className="bg-emerald-50 text-emerald-700"
+            />
+            <StatChip
+              value={absentCount}
+              label={t.attendance.absent}
+              className="bg-red-50 text-red-700"
+            />
+            <StatChip
+              value={unmarkedCount}
+              label={t.attendance.unmarked}
+              className="bg-stone-100 text-stone-600"
+            />
+          </div>
+        )}
+
         {/* Actions */}
         <div className="grid grid-cols-2 gap-3">
           <Link href="/teacher/attendance" className="block">
@@ -116,7 +148,7 @@ export default async function TeacherRoom({
             <Button className="w-full" size="lg" variant="secondary">
               {t.message.title}
               {unread > 0 && (
-                <span className="rounded-full bg-sky-500 px-2 py-0.5 text-xs font-bold text-white">
+                <span className="rounded-full bg-brand-500 px-2 py-0.5 text-xs font-bold text-white">
                   {unread}
                 </span>
               )}
@@ -124,24 +156,27 @@ export default async function TeacherRoom({
           </Link>
         </div>
 
-        <p className="text-center text-xs text-slate-400">
+        <p className="text-center text-xs text-stone-400">
           {t.attendance.tapHint}
         </p>
 
         {/* Room: children with today's attendance dot */}
         {classes.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
-            {t.teacher.noClasses}
-          </div>
+          <EmptyState emoji="🎒" text={t.teacher.noClasses} />
         ) : (
           classes.map((cls) => (
             <section key={cls.id} className="space-y-2">
               <div className="flex items-baseline justify-between">
-                <h2 className="text-sm font-semibold text-slate-500">
+                <h2 className="text-sm font-semibold text-stone-500">
                   {cls.name}
                 </h2>
-                <span className="text-xs text-slate-400">
-                  {cls.children.length} {t.teacher.childrenCount}
+                <span className="text-xs text-stone-400">
+                  {
+                    cls.children.filter(
+                      (k) => attendanceByChild.get(k.id) === "present",
+                    ).length
+                  }
+                  /{cls.children.length} {t.attendance.present.toLowerCase()}
                 </span>
               </div>
               <ul className="grid grid-cols-2 gap-2">
@@ -165,11 +200,28 @@ export default async function TeacherRoom({
       {/* THE button — one gesture for everything a teacher logs (FAB above the tab bar) */}
       <Link
         href="/teacher/log"
-        className="fixed bottom-20 right-4 z-30 flex h-14 items-center gap-2 rounded-full bg-sky-500 px-5 text-lg font-semibold text-white shadow-lg shadow-sky-500/30 active:bg-sky-600"
+        className="fixed bottom-20 right-4 z-30 flex h-14 items-center gap-2 rounded-full bg-brand-500 px-5 text-lg font-semibold text-white shadow-lg shadow-brand-500/30 active:bg-brand-600"
       >
         <span className="text-2xl leading-none">+</span>
         {t.activity.log}
       </Link>
+    </div>
+  );
+}
+
+function StatChip({
+  value,
+  label,
+  className,
+}: {
+  value: number;
+  label: string;
+  className: string;
+}) {
+  return (
+    <div className={`rounded-2xl px-3 py-2.5 text-center ${className}`}>
+      <div className="text-xl font-bold leading-none">{value}</div>
+      <div className="mt-1 text-xs font-medium">{label}</div>
     </div>
   );
 }

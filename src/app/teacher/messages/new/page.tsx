@@ -43,7 +43,7 @@ export default async function TeacherNewThread() {
       <main className="mx-auto w-full max-w-md space-y-5 p-4">
         {classes.map((cls) => (
           <section key={cls.id} className="space-y-2">
-            <h2 className="text-sm font-semibold text-slate-500">{cls.name}</h2>
+            <h2 className="text-sm font-semibold text-stone-500">{cls.name}</h2>
             {cls.children.flatMap((child) =>
               child.parent_child_links.map((link) => (
                 <StartThreadButton

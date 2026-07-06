@@ -7,8 +7,8 @@ const t = getDictionary();
 export default function Loading() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-3">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-sky-500" />
-      <p className="text-sm text-slate-500">{t.common.loading}</p>
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-stone-200 border-t-brand-500" />
+      <p className="text-sm text-stone-500">{t.common.loading}</p>
     </div>
   );
 }

@@ -43,7 +43,7 @@ export default async function ChildAttendanceHistory({
       />
       <main className="mx-auto w-full max-w-md space-y-2 p-4">
         {rows.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+          <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-stone-500">
             {t.attendance.noRecords}
           </div>
         ) : (
@@ -53,7 +53,7 @@ export default async function ChildAttendanceHistory({
               return (
                 <li
                   key={r.date}
-                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3"
+                  className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3"
                 >
                   <span>{formatRelativeDate(r.date)}</span>
                   <span

@@ -31,7 +31,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#0ea5e9",
+  themeColor: "#f97316",
 };
 
 export default function RootLayout({
@@ -42,7 +42,7 @@ export default function RootLayout({
   // lang="mn" — the app is Mongolian-first from day one.
   return (
     <html lang="mn" className={`${inter.variable} h-full`}>
-      <body className="min-h-full bg-slate-50 text-slate-900 antialiased">
+      <body className="min-h-full bg-stone-50 text-stone-900 antialiased">
         {children}
       </body>
     </html>

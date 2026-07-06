@@ -1,6 +1,6 @@
 // Colored initial circle — child profile photos may come in a later phase.
 const COLORS = [
-  "bg-sky-500",
+  "bg-brand-500",
   "bg-emerald-500",
   "bg-amber-500",
   "bg-rose-500",

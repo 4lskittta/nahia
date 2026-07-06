@@ -39,7 +39,7 @@ export function BottomNav({ role }: { role: Role }) {
   if (!isRoot) return null;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex w-full max-w-md">
         {tabs.map((tab) => {
           const active = pathname === tab.href;
@@ -49,7 +49,7 @@ export function BottomNav({ role }: { role: Role }) {
               href={tab.href}
               className={[
                 "flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium",
-                active ? "text-sky-600" : "text-slate-400",
+                active ? "text-brand-600" : "text-stone-400",
               ].join(" ")}
             >
               <span className="text-xl leading-none">{tab.emoji}</span>

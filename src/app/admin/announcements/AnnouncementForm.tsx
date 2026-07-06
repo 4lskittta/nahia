@@ -37,14 +37,14 @@ export function AnnouncementForm() {
         onChange={(e) => setTitle(e.target.value)}
       />
       <label className="flex w-full flex-col gap-1.5">
-        <span className="text-sm font-medium text-slate-700">
+        <span className="text-sm font-medium text-stone-700">
           {t.announcement.bodyLabel}
         </span>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={4}
-          className="w-full rounded-xl border border-slate-300 p-3 text-base outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+          className="w-full rounded-xl border border-stone-300 p-3 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
         />
       </label>
       <Button type="submit" size="lg" disabled={busy || !title.trim()}>

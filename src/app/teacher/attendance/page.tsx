@@ -30,7 +30,7 @@ export default async function AttendanceClassPicker() {
       <AppHeader title={t.attendance.title} subtitle={t.attendance.chooseClass} backHref="/teacher" />
       <main className="mx-auto w-full max-w-md space-y-3 p-4">
         {classes.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+          <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-stone-500">
             {t.teacher.noClasses}
           </div>
         ) : (
@@ -38,7 +38,7 @@ export default async function AttendanceClassPicker() {
             <Link
               key={c.id}
               href={`/teacher/attendance/${c.id}`}
-              className="block rounded-2xl border border-slate-200 bg-white p-4 font-semibold hover:border-sky-400"
+              className="block rounded-2xl border border-stone-200 bg-white p-4 font-semibold hover:border-brand-400"
             >
               {c.name}
             </Link>

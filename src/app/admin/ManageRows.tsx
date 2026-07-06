@@ -52,10 +52,10 @@ export function ClassRow({ id, name }: { id: string; name: string }) {
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <li className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+    <li className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
       <span className="font-medium">{name}</span>
       <button
-        className="text-sm text-sky-600 underline"
+        className="text-sm text-brand-600 underline"
         onClick={() => {
           setDraft(name);
           setError(null);
@@ -138,13 +138,13 @@ export function ChildRow({
   const [busy, setBusy] = useState(false);
 
   return (
-    <li className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+    <li className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
       <div>
         <div className="font-medium">{name}</div>
-        <div className="text-sm text-slate-500">{className}</div>
+        <div className="text-sm text-stone-500">{className}</div>
       </div>
       <button
-        className="text-sm text-sky-600 underline"
+        className="text-sm text-brand-600 underline"
         onClick={() => {
           setDraftName(name);
           setDraftClass(classId);
@@ -173,7 +173,7 @@ export function ChildRow({
             </option>
           ))}
         </SelectField>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="flex items-center gap-2 text-sm text-stone-700">
           <input
             type="checkbox"
             className="h-5 w-5"
@@ -185,17 +185,17 @@ export function ChildRow({
 
         {/* Linked parents */}
         <div>
-          <h4 className="mb-1 text-sm font-semibold text-slate-600">
+          <h4 className="mb-1 text-sm font-semibold text-stone-600">
             {t.admin.linkedParents}
           </h4>
           {parents.length === 0 ? (
-            <p className="text-sm text-slate-500">{t.admin.noLinkedParents}</p>
+            <p className="text-sm text-stone-500">{t.admin.noLinkedParents}</p>
           ) : (
             <ul className="space-y-1">
               {parents.map((p) => (
                 <li
                   key={p.linkId}
-                  className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"
+                  className="flex items-center justify-between rounded-lg bg-stone-50 px-3 py-2 text-sm"
                 >
                   <span>{p.name}</span>
                   <button
@@ -273,10 +273,10 @@ export function InviteRow({
   const [busy, setBusy] = useState(false);
 
   return (
-    <li className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+    <li className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
       <div>
         <span className="font-mono tracking-widest">{code}</span>
-        <div className="text-sm text-slate-500">
+        <div className="text-sm text-stone-500">
           {roleLabel} · {used ? t.admin.used : t.admin.unused}
         </div>
       </div>
