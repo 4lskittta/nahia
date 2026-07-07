@@ -2,12 +2,11 @@ import { redirect } from "next/navigation";
 import { getUser, getProfile, isPlatformAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import { PAYMENT_QR_BUCKET } from "@/lib/photos";
 import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
 import { BottomNav } from "@/components/BottomNav";
 import { NameForm, PasswordForm } from "./ProfileForms";
-import { PaymentQrForm } from "./PaymentQrForm";
+import { TeacherTips } from "./TeacherTips";
 
 const t = getDictionary();
 
@@ -44,13 +43,11 @@ export default async function ProfilePage() {
     .eq("id", profile.kindergarten_id)
     .maybeSingle();
 
-  // Teachers can set up a payment QR for parent appreciation.
-  let qrUrl: string | null = null;
-  if (profile.role === "teacher" && profile.payment_qr_path) {
-    const { data } = await supabase.storage
-      .from(PAYMENT_QR_BUCKET)
-      .createSignedUrl(profile.payment_qr_path, 3600);
-    qrUrl = data?.signedUrl ?? null;
+  // Teachers see their anonymized monthly appreciation totals (closed months).
+  let tipTotals: { period: string; total: number }[] = [];
+  if (profile.role === "teacher") {
+    const { data } = await supabase.rpc("teacher_tip_totals");
+    tipTotals = (data ?? []) as { period: string; total: number }[];
   }
 
   return (
@@ -74,13 +71,7 @@ export default async function ProfilePage() {
 
         <NameForm initialName={profile.full_name} />
 
-        {profile.role === "teacher" && (
-          <PaymentQrForm
-            teacherId={profile.id}
-            initialUrl={qrUrl}
-            initialLabel={profile.payment_label}
-          />
-        )}
+        {profile.role === "teacher" && <TeacherTips totals={tipTotals} />}
 
         <PasswordForm />
       </main>

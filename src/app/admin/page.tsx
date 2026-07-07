@@ -9,6 +9,8 @@ import { AddClassForm, AddChildForm, InvitePanel } from "./AdminForms";
 import { BulkAddChildren } from "./BulkAddChildren";
 import { ClassRow, ChildRow, InviteRow, type LinkedParent } from "./ManageRows";
 import { TipsToggle } from "./TipsToggle";
+import { TipQrForm } from "./TipQrForm";
+import { TIP_QR_BUCKET } from "@/lib/photos";
 
 const t = getDictionary();
 
@@ -51,10 +53,23 @@ export default async function AdminDashboard() {
       .eq("date", today),
     supabase
       .from("kindergartens")
-      .select("tips_enabled")
+      .select("tips_enabled, tip_qr_path, tip_note")
       .eq("id", profile.kindergarten_id)
       .maybeSingle(),
   ]);
+
+  const kgRow = kg as {
+    tips_enabled: boolean;
+    tip_qr_path: string | null;
+    tip_note: string | null;
+  } | null;
+  let tipQrUrl: string | null = null;
+  if (kgRow?.tip_qr_path) {
+    const { data } = await supabase.storage
+      .from(TIP_QR_BUCKET)
+      .createSignedUrl(kgRow.tip_qr_path, 3600);
+    tipQrUrl = data?.signedUrl ?? null;
+  }
 
   const roleCounts = { teacher: 0, parent: 0 };
   for (const p of (profiles ?? []) as { role: string }[]) {
@@ -239,9 +254,22 @@ export default async function AdminDashboard() {
 
         {/* Settings */}
         <Section title={t.admin.settings}>
-          <TipsToggle
-            enabled={(kg as { tips_enabled: boolean } | null)?.tips_enabled ?? false}
-          />
+          <TipsToggle enabled={kgRow?.tips_enabled ?? false} />
+          {kgRow?.tips_enabled && (
+            <>
+              <TipQrForm
+                kindergartenId={profile.kindergarten_id}
+                initialUrl={tipQrUrl}
+                initialNote={kgRow.tip_note}
+              />
+              <Link
+                href="/admin/tips"
+                className="block rounded-2xl border border-brand-200 bg-white p-3 text-center font-semibold text-brand-600 shadow-sm"
+              >
+                💛 {t.admin.tipsReport} →
+              </Link>
+            </>
+          )}
         </Section>
       </main>
     </div>

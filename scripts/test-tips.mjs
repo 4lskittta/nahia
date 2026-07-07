@@ -1,9 +1,11 @@
 /**
- * Phase 8b appreciation/tips tests (live Supabase). Run AFTER migration 0012.
+ * Phase 8b appreciation tests — ANONYMOUS school-pooled ledger. Run AFTER 0012.
  *
- * Proves: admin (only) toggles tips_enabled; a teacher can set their payment QR;
- * a parent of the teacher's class can read the QR (profile field + signed URL);
- * a parent from another class CANNOT read that teacher's QR image.
+ * Proves: only admin toggles tips + sets the school QR; a parent of the
+ * teacher's class can declare a tip; a parent of ANOTHER class cannot; a
+ * teacher can NEVER read raw tip rows; the teacher's aggregate hides the
+ * CURRENT month and reveals CLOSED months (no names); the admin payout view
+ * works and is admin-only.
  *
  * RUN:  node --env-file=.env.local scripts/test-tips.mjs
  */
@@ -17,7 +19,7 @@ if (!URL || !KEY || !SERVICE) {
   process.exit(1);
 }
 
-const BUCKET = "payment-qr";
+const BUCKET = "tip-qr";
 const stamp = Date.now();
 let failures = 0;
 
@@ -41,21 +43,16 @@ async function signUp(label) {
   return { client, uid: data.user.id };
 }
 async function mintDirectorCode() {
-  const svc = fresh(SERVICE);
-  const code = `TEST${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-  await svc.from("director_invites").insert({ code, note: "tips test" });
-  return code;
+  await fresh(SERVICE).from("director_invites").insert({ code: `T${stamp}`.slice(0, 8), note: "tips" });
+  return `T${stamp}`.slice(0, 8);
 }
 
 async function main() {
-  console.log("Setting up: 2 classes, teacher of class1, parent in class1, parent in class2...\n");
+  console.log("Setting up: class1 (teacher1, parent1), class2 (parent2)...\n");
+  const svc = fresh(SERVICE);
 
   const { client: admin } = await signUp("admin");
-  await admin.rpc("create_kindergarten", {
-    p_code: await mintDirectorCode(),
-    p_name: "ЦA",
-    p_admin_name: "Захирал",
-  });
+  await admin.rpc("create_kindergarten", { p_code: await mintDirectorCode(), p_name: "ЦA", p_admin_name: "Захирал" });
   const { data: prof } = await admin.from("profiles").select("kindergarten_id").single();
   const kg = prof.kindergarten_id;
 
@@ -68,42 +65,50 @@ async function main() {
   const { data: invP2 } = await admin.rpc("create_invite", { p_role: "parent", p_class_id: null, p_child_id: ch2.id, p_full_name: "Э2" });
   const { data: invT1 } = await admin.rpc("create_invite", { p_role: "teacher", p_class_id: c1.id, p_child_id: null, p_full_name: "Багш1" });
 
-  const { client: parent1 } = await signUp("parent1");
+  const { client: parent1, uid: p1 } = await signUp("parent1");
   await parent1.rpc("redeem_invite", { p_code: invP1, p_full_name: "Э1" });
   const { client: parent2 } = await signUp("parent2");
   await parent2.rpc("redeem_invite", { p_code: invP2, p_full_name: "Э2" });
   const { client: teacher1, uid: t1 } = await signUp("teacher1");
   await teacher1.rpc("redeem_invite", { p_code: invT1, p_full_name: "Багш1" });
 
-  console.log("Running tips assertions:\n");
+  console.log("Toggle + QR (admin only):\n");
+  check("Teacher CANNOT enable tips", !!(await teacher1.rpc("set_tips_enabled", { p_enabled: true })).error);
+  check("Admin CAN enable tips", !(await admin.rpc("set_tips_enabled", { p_enabled: true })).error);
 
-  // Only admin can toggle tips.
-  const badToggle = await teacher1.rpc("set_tips_enabled", { p_enabled: true });
-  check("Teacher CANNOT enable tips", !!badToggle.error);
-  const okToggle = await admin.rpc("set_tips_enabled", { p_enabled: true });
-  check("Admin CAN enable tips", !okToggle.error);
-
-  // Teacher uploads a QR + sets label/path.
   const bytes = new Uint8Array([1, 2, 3, 4]);
-  const qrPath = `${t1}/qr.jpg`;
-  const up = await teacher1.storage.from(BUCKET).upload(qrPath, bytes, { contentType: "image/jpeg", upsert: true });
-  check("Teacher CAN upload their payment QR", !up.error);
-  const setProf = await teacher1.from("profiles").update({ payment_qr_path: qrPath, payment_label: "Хаан банк" }).eq("id", t1);
-  check("Teacher CAN set their QR path/label", !setProf.error);
+  const qrPath = `${kg}/qr.jpg`;
+  check("Admin CAN upload the school QR", !(await admin.storage.from(BUCKET).upload(qrPath, bytes, { contentType: "image/jpeg", upsert: true })).error);
+  check("A parent CANNOT upload a school QR", !!(await parent1.storage.from(BUCKET).upload(`${kg}/hack.jpg`, bytes, { contentType: "image/jpeg" })).error);
+  check("Any class parent CAN read the school QR", !(await parent1.storage.from(BUCKET).createSignedUrl(qrPath, 60)).error);
 
-  // A parent from ANOTHER class cannot upload to the teacher's folder.
-  const foreignUp = await parent2.storage.from(BUCKET).upload(`${t1}/hack.jpg`, bytes, { contentType: "image/jpeg" });
-  check("A non-owner CANNOT write to the teacher's QR folder", !!foreignUp.error);
+  console.log("\nDeclarations + anonymity:\n");
 
-  // Parent in the teacher's class can read the QR (field + signed URL).
-  const { data: seenTeacher } = await parent1.from("profiles").select("payment_qr_path, payment_label").eq("id", t1).maybeSingle();
-  check("Class parent CAN read the teacher's QR fields", seenTeacher?.payment_qr_path === qrPath);
-  const p1sign = await parent1.storage.from(BUCKET).createSignedUrl(qrPath, 60);
-  check("Class parent CAN sign the QR image", !p1sign.error && !!p1sign.data?.signedUrl);
+  const decl = await parent1.from("tips").insert({ teacher_id: t1, parent_id: p1, kindergarten_id: kg, amount: 20000 });
+  check("Class parent CAN declare a tip", !decl.error);
 
-  // Parent from another class cannot read this teacher's QR image.
-  const p2sign = await parent2.storage.from(BUCKET).createSignedUrl(qrPath, 60);
-  check("A non-class parent CANNOT sign the QR image", !!p2sign.error || !p2sign.data?.signedUrl);
+  const wrong = await parent2.from("tips").insert({ teacher_id: t1, parent_id: (await parent2.auth.getUser()).data.user.id, kindergarten_id: kg, amount: 5000 });
+  check("A non-class parent CANNOT declare for that teacher", !!wrong.error);
+
+  const teacherRaw = (await teacher1.from("tips").select("id, amount, parent_id")).data ?? [];
+  check("Teacher CANNOT read raw tip rows", teacherRaw.length === 0);
+
+  const parentOwn = (await parent1.from("tips").select("id")).data ?? [];
+  check("Parent CAN see their own declaration", parentOwn.length === 1);
+
+  // Current month is HIDDEN from the teacher's aggregate.
+  const nowTotals = (await teacher1.rpc("teacher_tip_totals")).data ?? [];
+  check("Current-month tip is HIDDEN from the teacher", nowTotals.length === 0);
+
+  // Move the row to a past month (service role) → now it's a CLOSED month.
+  await svc.from("tips").update({ period: "2020-01" }).eq("teacher_id", t1);
+  const closedTotals = (await teacher1.rpc("teacher_tip_totals")).data ?? [];
+  check("Closed-month total IS revealed to the teacher", closedTotals.some((r) => r.period === "2020-01" && Number(r.total) === 20000));
+
+  console.log("\nAdmin payout report:\n");
+  const adminView = (await admin.rpc("admin_tip_totals")).data ?? [];
+  check("Admin sees per-teacher totals", adminView.some((r) => r.teacher_id === t1 && Number(r.total) === 20000));
+  check("Teacher CANNOT read the admin report", !!(await teacher1.rpc("admin_tip_totals")).error);
 
   console.log(failures === 0 ? "\n✅ All tips checks passed." : `\n❌ ${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);

@@ -14,6 +14,19 @@ export interface Kindergarten {
   trial_ends_at: string | null;
   notes: string | null;
   tips_enabled: boolean;
+  tip_qr_path: string | null;
+  tip_note: string | null;
+  created_at: string;
+}
+
+/** One anonymous parent→teacher tip declaration (school-pooled model). */
+export interface Tip {
+  id: string;
+  kindergarten_id: string;
+  teacher_id: string;
+  parent_id: string;
+  amount: number;
+  period: string; // 'YYYY-MM'
   created_at: string;
 }
 
@@ -35,8 +48,6 @@ export interface Profile {
   role: Role;
   full_name: string;
   phone: string | null;
-  payment_qr_path: string | null;
-  payment_label: string | null;
   created_at: string;
 }
 

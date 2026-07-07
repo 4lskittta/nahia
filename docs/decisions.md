@@ -316,23 +316,32 @@ Tips (parent→teacher): built in Phase 8b (below).
 - **Brand: Нахиа** ("sprout/bud"). `appName` → Нахиа (drives PWA name + tab
   title + manifest automatically). Icon redrawn as a white sprout on brand
   orange; landing/login emoji → 🌱. Domain/support email TBD by user.
-- **Appreciation (Талархал) — zero-liability, zero-integration.** Money never
-  touches the platform: we only display the teacher's own bank QR; the parent
-  scans it with their bank app and sends any amount.
-  - `kindergartens.tips_enabled` (default FALSE — director opts in via a toggle
-    in Admin → Тохиргоо; `set_tips_enabled` RPC, admin-only). Keeps favoritism
-    risk from ever costing a sale.
-  - `profiles.payment_qr_path` + `payment_label` (e.g. "Хаан банк"). Teacher
-    uploads their QR on their Профайл (lighter compression to stay scannable).
-  - Private `payment-qr` bucket, path `{teacher_id}/qr.jpg`. Storage RLS: write
-    = teacher (self); read = self OR `is_message_counterpart` (a parent of a
-    child in the teacher's class). Parents already gained profile-field
-    visibility of their teacher via the Phase 5 counterpart policy.
-  - Parent sees a 💛 Талархал button in the chat header (only when tips enabled
-    AND the teacher has a QR) → fullscreen QR modal with label + instruction.
-  - Real QPay merchant integration deferred until a director asks (needs a
-    company + contract + puts us in the money flow / tax).
-- **Deploy nuance:** unlike prior phases, 0012 changes queries on EXISTING pages
-  (admin reads tips_enabled; chat reads teacher QR fields), so the migration
-  must run BEFORE deploying this build. `test:tips` verifies the toggle gating
-  and QR read/write isolation across classes.
+- **Appreciation (Талархал) — ANONYMOUS, school-pooled ledger.** Reworked from a
+  first draft (direct teacher QR) after the user flagged that direct/instant
+  transfers reveal the sender → a teacher could give unequal care based on tips.
+  Anonymity requires a middle-holder, so the design became:
+  - Parents pay the **school's** QR (their own bank) and DECLARE the amount in
+    the app. `kindergartens.tips_enabled` (admin toggle) + `tip_qr_path` +
+    `tip_note`; private `tip-qr` bucket (`{kg_id}/qr.jpg`, write=admin,
+    read=any kg member).
+  - `tips` ledger: one row per declaration. A BEFORE-INSERT trigger stamps the
+    current Ulaanbaatar month so it can't be backdated. RLS: parent inserts own
+    for a teacher of their child's class (`is_message_counterpart`); parent
+    reads/deletes ONLY their own rows; **teachers/admins can't read raw rows at
+    all**.
+  - Aggregates via SECURITY DEFINER RPCs: `teacher_tip_totals()` returns the
+    teacher's totals for **CLOSED months only** (current month hidden → no
+    timing inference, no names); `admin_tip_totals()` gives the director
+    per-teacher monthly totals to pay out (also no parent names).
+  - **Anti-skim:** the teacher's month-end total is the check on the director —
+    she sees what parents declared for her, so silent skimming is visible. The
+    honest limit (declarations ≠ bank-verified receipts) is the reason to
+    eventually graduate to platform/QPay escrow.
+  - Parent UX: 💛 Талархал in the chat header → modal with the "what/why/it's
+    anonymous & monthly" copy, the school QR, an amount field, and their own
+    running this-month total (withdrawable). Teacher UX: Профайл shows
+    "Миний талархал" closed-month totals + the anonymity explanation.
+- **Deploy nuance:** 0012 changes queries on EXISTING pages (admin reads
+  tips fields; chat reads school QR), so run the migration BEFORE deploying.
+  `test:tips` verifies toggle/QR gating, cross-class declaration blocking,
+  teacher raw-row invisibility, current-month hiding + closed-month reveal.

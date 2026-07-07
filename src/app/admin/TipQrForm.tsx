@@ -4,27 +4,27 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getDictionary } from "@/lib/i18n";
-import { uploadPaymentQr } from "@/lib/photos";
+import { uploadTipQr } from "@/lib/photos";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Input";
 
 const t = getDictionary();
 
-/** Teacher uploads their personal bank QR + a label, so parents can tip. */
-export function PaymentQrForm({
-  teacherId,
+/** Admin uploads the school's single appreciation QR + a label. */
+export function TipQrForm({
+  kindergartenId,
   initialUrl,
-  initialLabel,
+  initialNote,
 }: {
-  teacherId: string;
+  kindergartenId: string;
   initialUrl: string | null;
-  initialLabel: string | null;
+  initialNote: string | null;
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(initialUrl);
   const [file, setFile] = useState<File | null>(null);
-  const [label, setLabel] = useState(initialLabel ?? "");
+  const [note, setNote] = useState(initialNote ?? "");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -33,13 +33,13 @@ export function PaymentQrForm({
     setDone(false);
     const supabase = createClient();
     try {
-      const patch: { payment_label: string | null; payment_qr_path?: string } = {
-        payment_label: label.trim() || null,
+      const patch: { tip_note: string | null; tip_qr_path?: string } = {
+        tip_note: note.trim() || null,
       };
       if (file) {
-        patch.payment_qr_path = await uploadPaymentQr(supabase, teacherId, file);
+        patch.tip_qr_path = await uploadTipQr(supabase, kindergartenId, file);
       }
-      await supabase.from("profiles").update(patch).eq("id", teacherId);
+      await supabase.from("kindergartens").update(patch).eq("id", kindergartenId);
       setDone(true);
       setFile(null);
       router.refresh();
@@ -49,10 +49,10 @@ export function PaymentQrForm({
   }
 
   return (
-    <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+    <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
       <div>
-        <h2 className="font-semibold">{t.profile.paymentQr}</h2>
-        <p className="mt-0.5 text-sm text-stone-500">{t.profile.paymentQrHint}</p>
+        <h3 className="font-semibold">{t.admin.tipQr}</h3>
+        <p className="mt-0.5 text-sm text-stone-500">{t.admin.tipQrHint}</p>
       </div>
 
       <button
@@ -64,7 +64,7 @@ export function PaymentQrForm({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="QR" className="h-full w-full object-contain" />
         ) : (
-          <span className="text-sm">+ {t.profile.uploadQr}</span>
+          <span className="text-sm">+ {t.admin.uploadTipQr}</span>
         )}
       </button>
       <input
@@ -83,20 +83,20 @@ export function PaymentQrForm({
       />
 
       <Field
-        label={t.profile.paymentLabel}
-        value={label}
+        label={t.admin.tipLabel}
+        value={note}
         onChange={(e) => {
-          setLabel(e.target.value);
+          setNote(e.target.value);
           setDone(false);
         }}
       />
 
       <Button
         onClick={save}
-        disabled={busy || (!file && label.trim() === (initialLabel ?? ""))}
+        disabled={busy || (!file && note.trim() === (initialNote ?? ""))}
       >
-        {busy ? t.common.saving : done ? `✓ ${t.profile.qrSaved}` : t.common.save}
+        {busy ? t.common.saving : done ? "✓" : t.common.save}
       </Button>
-    </section>
+    </div>
   );
 }

@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import { PAYMENT_QR_BUCKET } from "@/lib/photos";
+import { TIP_QR_BUCKET } from "@/lib/photos";
+import { ulaanbaatarToday } from "@/lib/date";
 import { Chat, type ChatMessage } from "./Chat";
 import { TipButton } from "./TipButton";
 
@@ -22,7 +23,7 @@ export default async function ThreadPage({
   const { data: thread } = await supabase
     .from("message_threads")
     .select(
-      "id, teacher_id, parent_id, teacher:profiles!message_threads_teacher_id_fkey(full_name, payment_qr_path, payment_label), parent:profiles!message_threads_parent_id_fkey(full_name), children(full_name)",
+      "id, teacher_id, parent_id, teacher:profiles!message_threads_teacher_id_fkey(full_name), parent:profiles!message_threads_parent_id_fkey(full_name), children(full_name)",
     )
     .eq("id", threadId)
     .maybeSingle();
@@ -32,11 +33,7 @@ export default async function ThreadPage({
     id: string;
     teacher_id: string;
     parent_id: string;
-    teacher: {
-      full_name: string;
-      payment_qr_path: string | null;
-      payment_label: string | null;
-    } | null;
+    teacher: { full_name: string } | null;
     parent: { full_name: string } | null;
     children: { full_name: string } | null;
   };
@@ -45,20 +42,42 @@ export default async function ThreadPage({
     ? (th.teacher?.full_name ?? "")
     : (th.parent?.full_name ?? "");
 
-  // Appreciation: a parent may tip the teacher if the kindergarten enabled it
-  // and the teacher uploaded a QR.
-  let tipQrUrl: string | null = null;
-  if (isParent && th.teacher?.payment_qr_path) {
-    const { data: kg } = await supabase
-      .from("kindergartens")
-      .select("tips_enabled")
-      .eq("id", profile.kindergarten_id)
-      .maybeSingle();
-    if ((kg as { tips_enabled: boolean } | null)?.tips_enabled) {
+  // Appreciation: a parent may tip the teacher (anonymously, school-pooled) if
+  // the kindergarten enabled it and set up a QR. Load QR + this month's own total.
+  let tip: {
+    qrUrl: string;
+    note: string | null;
+    declared: number;
+  } | null = null;
+  if (isParent) {
+    const [{ data: kg }, { data: myTips }] = await Promise.all([
+      supabase
+        .from("kindergartens")
+        .select("tips_enabled, tip_qr_path, tip_note")
+        .eq("id", profile.kindergarten_id)
+        .maybeSingle(),
+      supabase
+        .from("tips")
+        .select("amount")
+        .eq("teacher_id", th.teacher_id)
+        .eq("period", ulaanbaatarToday().slice(0, 7)),
+    ]);
+    const k = kg as {
+      tips_enabled: boolean;
+      tip_qr_path: string | null;
+      tip_note: string | null;
+    } | null;
+    if (k?.tips_enabled && k.tip_qr_path) {
       const { data } = await supabase.storage
-        .from(PAYMENT_QR_BUCKET)
-        .createSignedUrl(th.teacher.payment_qr_path, 3600);
-      tipQrUrl = data?.signedUrl ?? null;
+        .from(TIP_QR_BUCKET)
+        .createSignedUrl(k.tip_qr_path, 3600);
+      if (data?.signedUrl) {
+        const declared = ((myTips ?? []) as { amount: number }[]).reduce(
+          (s, r) => s + r.amount,
+          0,
+        );
+        tip = { qrUrl: data.signedUrl, note: k.tip_note, declared };
+      }
     }
   }
 
@@ -89,11 +108,13 @@ export default async function ThreadPage({
             {t.message.about}: {th.children?.full_name ?? ""}
           </p>
         </div>
-        {tipQrUrl && (
+        {tip && (
           <TipButton
+            teacherId={th.teacher_id}
             teacherName={counterpartName}
-            qrUrl={tipQrUrl}
-            label={th.teacher?.payment_label ?? null}
+            qrUrl={tip.qrUrl}
+            note={tip.note}
+            declared={tip.declared}
           />
         )}
       </header>
