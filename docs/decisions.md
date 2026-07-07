@@ -289,3 +289,26 @@ button lists instead of information, (3) no per-type visual language.
   tiles + today's attendance per class with progress bars — the "director
   dashboard" from the research, built from existing data (no schema change).
 - Friendly EmptyState component, button press animation, gradient landing/login.
+
+## Phase 8a — Bulk parent onboarding (2026-07-04)
+
+Problem: registering 90 children + sharing 90 codes one-by-one is a nightmare;
+a single class-wide code can't authorize "this parent ↔ this child".
+
+- **Invites are now multi-use** (`max_uses`/`use_count`; redeemed rows
+  backfilled as exhausted). `redeem_invite` consumes one use.
+- **Every child gets a standing parent code automatically** (DB trigger on
+  children INSERT): `auto=true`, 2 uses (both parents), 90-day expiry.
+  Existing children backfilled. Leak safety: admin sees linked parents per
+  child and can unlink; codes expire.
+- **Bulk add children:** paste one name per line (≤60/batch, deduped) →
+  whole class created, codes included, in one action.
+- **`/admin/codes`:** per-class code table with one-tap "copy all" —
+  emits app URL + `Name: CODE` lines, ready to paste into the class's
+  existing Facebook group or print as slips. Exhausted codes show ✓.
+- Manual invites list now excludes auto codes. Onboarding a 90-child school:
+  paste 3 name lists, share 3 code tables.
+
+Tips (parent→teacher): discussed; decided to build later as a zero-liability
+"teacher's personal payment QR" display, OFF by default per kindergarten
+(admin toggle) — no QPay merchant integration at pilot scale.

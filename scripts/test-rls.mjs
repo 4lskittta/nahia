@@ -163,6 +163,33 @@ async function main() {
   const p1Invites = await ids(parent1.from("invites").select("id"));
   check("Parent CANNOT read invites", p1Invites.length === 0);
 
+  console.log("\nRunning standing-code (bulk registration) assertions:\n");
+
+  // Every child automatically gets a 2-use parent code on creation.
+  const { data: autoInv } = await adminA
+    .from("invites")
+    .select("code, max_uses, use_count")
+    .eq("child_id", ch1.id)
+    .eq("auto", true)
+    .maybeSingle();
+  check("A standing 2-use parent code auto-exists for a new child", autoInv?.max_uses === 2);
+
+  // Both parents can use it; a third redeemer is rejected.
+  const parentB = await signUpUser("parentB");
+  const r1 = await parentB.rpc("redeem_invite", { p_code: autoInv.code, p_full_name: "Аав" });
+  check("Parent #1 CAN redeem the standing code", !r1.error);
+
+  const parentC = await signUpUser("parentC");
+  const r2 = await parentC.rpc("redeem_invite", { p_code: autoInv.code, p_full_name: "Ээж" });
+  check("Parent #2 CAN redeem the same code", !r2.error);
+
+  const bKidsSeen = await ids(parentC.from("children").select("id"));
+  check("Second parent sees the child", eq(bKidsSeen, [ch1.id]));
+
+  const parentD = await signUpUser("parentD");
+  const r3 = await parentD.rpc("redeem_invite", { p_code: autoInv.code, p_full_name: "Хэн нэгэн" });
+  check("A THIRD redeemer is rejected (code exhausted)", !!r3.error);
+
   console.log(
     failures === 0
       ? `\n✅ All RLS checks passed.`

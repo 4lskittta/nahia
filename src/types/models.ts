@@ -143,6 +143,9 @@ export interface Invite {
   class_id: string | null;
   child_id: string | null;
   full_name: string | null;
+  max_uses: number;
+  use_count: number;
+  auto: boolean;
   used_at: string | null;
   expires_at: string | null;
   created_at: string;

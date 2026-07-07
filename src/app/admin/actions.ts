@@ -49,6 +49,41 @@ export async function addChild(
   return { ok: true };
 }
 
+/** Paste-a-list onboarding: one name per line → whole class in one call.
+ *  Each insert auto-creates the child's standing parent code (DB trigger). */
+export async function bulkAddChildren(
+  classId: string,
+  namesText: string,
+  photoConsent: boolean,
+): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const names = [
+    ...new Set(
+      namesText
+        .split("\n")
+        .map((n) => n.trim())
+        .filter((n) => n.length > 0),
+    ),
+  ].slice(0, 60); // sanity cap per batch
+  if (names.length === 0) return { ok: false, error: "empty" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("children").insert(
+    names.map((full_name) => ({
+      full_name,
+      class_id: classId,
+      kindergarten_id: admin.kindergarten_id,
+      photo_consent: photoConsent,
+    })),
+  );
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true, count: names.length };
+}
+
 export async function renameClass(id: string, name: string): Promise<Result> {
   const admin = await requireAdmin();
   if (!admin) return { ok: false, error: "unauthorized" };

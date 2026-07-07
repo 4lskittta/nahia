@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n";
 import { ulaanbaatarToday } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
 import { AddClassForm, AddChildForm, InvitePanel } from "./AdminForms";
+import { BulkAddChildren } from "./BulkAddChildren";
 import { ClassRow, ChildRow, InviteRow, type LinkedParent } from "./ManageRows";
 
 const t = getDictionary();
@@ -34,6 +35,7 @@ export default async function AdminDashboard() {
     supabase
       .from("invites")
       .select("id, code, role, used_at")
+      .eq("auto", false)
       .order("created_at", { ascending: false }),
     supabase
       .from("parent_child_links")
@@ -172,6 +174,13 @@ export default async function AdminDashboard() {
 
         {/* Children */}
         <Section title={t.admin.children}>
+          <Link
+            href="/admin/codes"
+            className="block rounded-2xl border border-brand-200 bg-white p-3 text-center font-semibold text-brand-600 shadow-sm"
+          >
+            🔑 {t.admin.codesTable} →
+          </Link>
+          <BulkAddChildren classes={classList} />
           <AddChildForm classes={classList} />
           {childList.length === 0 ? (
             <Empty text={t.admin.noChildren} />
