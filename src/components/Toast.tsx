@@ -19,7 +19,7 @@ export function Toast({ text }: { text: string }) {
 
   if (!show) return null;
   return (
-    <div className="fixed bottom-24 left-1/2 z-50 -transtone-x-1/2 rounded-full bg-stone-900/90 px-4 py-2 text-sm font-medium text-white">
+    <div className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-stone-900/90 px-4 py-2 text-sm font-medium text-white">
       ✓ {text}
     </div>
   );
