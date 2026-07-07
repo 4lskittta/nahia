@@ -46,7 +46,7 @@ export default function LoginPage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-6">
       <div className="flex flex-col items-center gap-3">
         <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-400 to-brand-600 text-3xl shadow-lg shadow-brand-500/30">
-          🏫
+          🌱
         </div>
         <h1 className="text-center text-2xl font-bold">{t.common.appName}</h1>
       </div>

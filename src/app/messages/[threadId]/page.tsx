@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
+import { PAYMENT_QR_BUCKET } from "@/lib/photos";
 import { Chat, type ChatMessage } from "./Chat";
+import { TipButton } from "./TipButton";
 
 const t = getDictionary();
 
@@ -20,7 +22,7 @@ export default async function ThreadPage({
   const { data: thread } = await supabase
     .from("message_threads")
     .select(
-      "id, teacher_id, parent_id, teacher:profiles!message_threads_teacher_id_fkey(full_name), parent:profiles!message_threads_parent_id_fkey(full_name), children(full_name)",
+      "id, teacher_id, parent_id, teacher:profiles!message_threads_teacher_id_fkey(full_name, payment_qr_path, payment_label), parent:profiles!message_threads_parent_id_fkey(full_name), children(full_name)",
     )
     .eq("id", threadId)
     .maybeSingle();
@@ -30,14 +32,35 @@ export default async function ThreadPage({
     id: string;
     teacher_id: string;
     parent_id: string;
-    teacher: { full_name: string } | null;
+    teacher: {
+      full_name: string;
+      payment_qr_path: string | null;
+      payment_label: string | null;
+    } | null;
     parent: { full_name: string } | null;
     children: { full_name: string } | null;
   };
-  const counterpartName =
-    profile.id === th.teacher_id
-      ? (th.parent?.full_name ?? "")
-      : (th.teacher?.full_name ?? "");
+  const isParent = profile.id === th.parent_id;
+  const counterpartName = isParent
+    ? (th.teacher?.full_name ?? "")
+    : (th.parent?.full_name ?? "");
+
+  // Appreciation: a parent may tip the teacher if the kindergarten enabled it
+  // and the teacher uploaded a QR.
+  let tipQrUrl: string | null = null;
+  if (isParent && th.teacher?.payment_qr_path) {
+    const { data: kg } = await supabase
+      .from("kindergartens")
+      .select("tips_enabled")
+      .eq("id", profile.kindergarten_id)
+      .maybeSingle();
+    if ((kg as { tips_enabled: boolean } | null)?.tips_enabled) {
+      const { data } = await supabase.storage
+        .from(PAYMENT_QR_BUCKET)
+        .createSignedUrl(th.teacher.payment_qr_path, 3600);
+      tipQrUrl = data?.signedUrl ?? null;
+    }
+  }
 
   // Opening the thread marks the other side's messages as read.
   await supabase.rpc("mark_thread_read", { p_thread_id: threadId });
@@ -58,12 +81,21 @@ export default async function ThreadPage({
         >
           ←
         </Link>
-        <div>
-          <h1 className="text-base font-bold leading-tight">{counterpartName}</h1>
-          <p className="text-xs text-stone-500">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base font-bold leading-tight">
+            {counterpartName}
+          </h1>
+          <p className="truncate text-xs text-stone-500">
             {t.message.about}: {th.children?.full_name ?? ""}
           </p>
         </div>
+        {tipQrUrl && (
+          <TipButton
+            teacherName={counterpartName}
+            qrUrl={tipQrUrl}
+            label={th.teacher?.payment_label ?? null}
+          />
+        )}
       </header>
 
       <Chat

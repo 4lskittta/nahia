@@ -25,7 +25,7 @@ export default async function Home() {
 
       <div className="relative flex flex-col items-center gap-4">
         <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-400 to-brand-600 text-4xl shadow-lg shadow-brand-500/30">
-          🏫
+          🌱
         </div>
         <h1 className="text-3xl font-bold text-stone-900">{t.common.appName}</h1>
         <p className="text-balance text-stone-600">{t.landing.tagline}</p>

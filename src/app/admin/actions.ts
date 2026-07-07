@@ -49,6 +49,19 @@ export async function addChild(
   return { ok: true };
 }
 
+/** Admin turns parent→teacher appreciation (QR display) on/off for their kindergarten. */
+export async function setTipsEnabled(enabled: boolean): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_tips_enabled", { p_enabled: enabled });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
 /** Paste-a-list onboarding: one name per line → whole class in one call.
  *  Each insert auto-creates the child's standing parent code (DB trigger). */
 export async function bulkAddChildren(

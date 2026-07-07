@@ -309,6 +309,30 @@ a single class-wide code can't authorize "this parent ↔ this child".
 - Manual invites list now excludes auto codes. Onboarding a 90-child school:
   paste 3 name lists, share 3 code tables.
 
-Tips (parent→teacher): discussed; decided to build later as a zero-liability
-"teacher's personal payment QR" display, OFF by default per kindergarten
-(admin toggle) — no QPay merchant integration at pilot scale.
+Tips (parent→teacher): built in Phase 8b (below).
+
+## Phase 8b — Rebrand to Нахиа + Appreciation/tips (2026-07-07)
+
+- **Brand: Нахиа** ("sprout/bud"). `appName` → Нахиа (drives PWA name + tab
+  title + manifest automatically). Icon redrawn as a white sprout on brand
+  orange; landing/login emoji → 🌱. Domain/support email TBD by user.
+- **Appreciation (Талархал) — zero-liability, zero-integration.** Money never
+  touches the platform: we only display the teacher's own bank QR; the parent
+  scans it with their bank app and sends any amount.
+  - `kindergartens.tips_enabled` (default FALSE — director opts in via a toggle
+    in Admin → Тохиргоо; `set_tips_enabled` RPC, admin-only). Keeps favoritism
+    risk from ever costing a sale.
+  - `profiles.payment_qr_path` + `payment_label` (e.g. "Хаан банк"). Teacher
+    uploads their QR on their Профайл (lighter compression to stay scannable).
+  - Private `payment-qr` bucket, path `{teacher_id}/qr.jpg`. Storage RLS: write
+    = teacher (self); read = self OR `is_message_counterpart` (a parent of a
+    child in the teacher's class). Parents already gained profile-field
+    visibility of their teacher via the Phase 5 counterpart policy.
+  - Parent sees a 💛 Талархал button in the chat header (only when tips enabled
+    AND the teacher has a QR) → fullscreen QR modal with label + instruction.
+  - Real QPay merchant integration deferred until a director asks (needs a
+    company + contract + puts us in the money flow / tax).
+- **Deploy nuance:** unlike prior phases, 0012 changes queries on EXISTING pages
+  (admin reads tips_enabled; chat reads teacher QR fields), so the migration
+  must run BEFORE deploying this build. `test:tips` verifies the toggle gating
+  and QR read/write isolation across classes.

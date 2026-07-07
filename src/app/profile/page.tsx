@@ -2,10 +2,12 @@ import { redirect } from "next/navigation";
 import { getUser, getProfile, isPlatformAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
+import { PAYMENT_QR_BUCKET } from "@/lib/photos";
 import { AppHeader } from "@/components/AppHeader";
 import { Avatar } from "@/components/Avatar";
 import { BottomNav } from "@/components/BottomNav";
 import { NameForm, PasswordForm } from "./ProfileForms";
+import { PaymentQrForm } from "./PaymentQrForm";
 
 const t = getDictionary();
 
@@ -42,6 +44,15 @@ export default async function ProfilePage() {
     .eq("id", profile.kindergarten_id)
     .maybeSingle();
 
+  // Teachers can set up a payment QR for parent appreciation.
+  let qrUrl: string | null = null;
+  if (profile.role === "teacher" && profile.payment_qr_path) {
+    const { data } = await supabase.storage
+      .from(PAYMENT_QR_BUCKET)
+      .createSignedUrl(profile.payment_qr_path, 3600);
+    qrUrl = data?.signedUrl ?? null;
+  }
+
   return (
     <div className="min-h-dvh">
       <AppHeader title={t.profile.title} />
@@ -62,6 +73,15 @@ export default async function ProfilePage() {
         </section>
 
         <NameForm initialName={profile.full_name} />
+
+        {profile.role === "teacher" && (
+          <PaymentQrForm
+            teacherId={profile.id}
+            initialUrl={qrUrl}
+            initialLabel={profile.payment_label}
+          />
+        )}
+
         <PasswordForm />
       </main>
       <BottomNav role={profile.role} />

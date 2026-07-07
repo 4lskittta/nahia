@@ -13,6 +13,7 @@ export interface Kindergarten {
   status: KindergartenStatus;
   trial_ends_at: string | null;
   notes: string | null;
+  tips_enabled: boolean;
   created_at: string;
 }
 
@@ -34,6 +35,8 @@ export interface Profile {
   role: Role;
   full_name: string;
   phone: string | null;
+  payment_qr_path: string | null;
+  payment_label: string | null;
   created_at: string;
 }
 

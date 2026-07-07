@@ -6,6 +6,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export const CLASS_BUCKET = "digest-photos";
 // Child-scoped bucket for incident photos (stricter access).
 export const INCIDENT_BUCKET = "incident-photos";
+// Teacher-scoped bucket for personal payment QR images.
+export const PAYMENT_QR_BUCKET = "payment-qr";
 
 // Compress hard before upload — parents are on slow connections and we pay for
 // storage. Target ~1MB and 1280px max edge, which is plenty for phone viewing.
@@ -80,4 +82,26 @@ export async function uploadIncidentPhoto(
 ): Promise<string> {
   const path = `${childId}/incident-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
   return uploadWithThumb(supabase, INCIDENT_BUCKET, path, file);
+}
+
+/**
+ * Upload a teacher's payment QR. Lighter compression than photos so the QR
+ * stays crisp and scannable. Stable path so replacing overwrites the old one.
+ */
+export async function uploadPaymentQr(
+  supabase: SupabaseClient,
+  teacherId: string,
+  file: File,
+): Promise<string> {
+  const compressed = await imageCompression(file, {
+    maxSizeMB: 0.4,
+    maxWidthOrHeight: 1000,
+    useWebWorker: true,
+  });
+  const path = `${teacherId}/qr.jpg`;
+  const { error } = await supabase.storage
+    .from(PAYMENT_QR_BUCKET)
+    .upload(path, compressed, { contentType: "image/jpeg", upsert: true });
+  if (error) throw error;
+  return path;
 }

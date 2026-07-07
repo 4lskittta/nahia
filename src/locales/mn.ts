@@ -10,7 +10,7 @@
  */
 export const mn = {
   common: {
-    appName: "Цэцэрлэг",
+    appName: "Нахиа",
     save: "Хадгалах",
     send: "Илгээх",
     cancel: "Цуцлах",
@@ -203,6 +203,19 @@ export const mn = {
     changePassword: "Нууц үг солих",
     newPassword: "Шинэ нууц үг",
     passwordUpdated: "Нууц үг шинэчлэгдлээ",
+    paymentQr: "Талархлын QR",
+    paymentQrHint:
+      "Эцэг эх танд талархал илэрхийлэхэд ашиглах банкны QR кодоо оруулна уу.",
+    paymentLabel: "Банк / тайлбар (ж: Хаан банк)",
+    uploadQr: "QR зураг оруулах",
+    changeQr: "QR солих",
+    qrSaved: "QR хадгалагдлаа",
+  },
+  tip: {
+    button: "Талархал",
+    title: "Талархал илэрхийлэх",
+    instruction:
+      "Банкны аппаараа доорх QR кодыг уншуулж, дурын дүнгээр талархлаа илэрхийлээрэй.",
   },
   admin: {
     dashboard: "Удирдлагын самбар",
@@ -232,6 +245,10 @@ export const mn = {
     noInvites: "Урилга алга.",
     todayAttendance: "Өнөөдрийн ирц",
     noAttendanceToday: "Өнөөдөр ирц бүртгэгдээгүй байна",
+    settings: "Тохиргоо",
+    tipsToggle: "Багшид талархал (QR) илгээхийг зөвшөөрөх",
+    tipsOn: "Идэвхтэй",
+    tipsOff: "Идэвхгүй",
     deleteClassConfirm: "Энэ бүлгийг устгах уу?",
     classHasChildren: "Бүлэгт хүүхэд байгаа тул устгах боломжгүй",
     deleteChildConfirm:

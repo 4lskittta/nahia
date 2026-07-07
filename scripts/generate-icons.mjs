@@ -7,17 +7,17 @@
 import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 
-// Simple geometric "kindergarten house" — no text, reads well at 48px.
+// "Нахиа" = sprout/bud. A simple white sprout on warm orange — reads at 48px.
 const svg = (pad) => `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="${pad ? 0 : 96}" fill="#f97316"/>
-  <g transform="translate(256 276)">
-    <path d="M -150 -60 L 0 -170 L 150 -60 Z" fill="#ffffff"/>
-    <rect x="-120" y="-60" width="240" height="180" fill="#ffffff"/>
-    <rect x="-32" y="30" width="64" height="90" rx="8" fill="#f97316"/>
-    <circle cx="0" cy="-100" r="22" fill="#f97316"/>
-    <rect x="-96" y="-30" width="44" height="44" rx="8" fill="#f97316"/>
-    <rect x="52" y="-30" width="44" height="44" rx="8" fill="#f97316"/>
+  <g transform="translate(256 264)" fill="#ffffff">
+    <!-- stem -->
+    <path d="M -14 150 C -14 40 -14 -10 0 -70 C 14 -10 14 40 14 150 Z"/>
+    <!-- left leaf -->
+    <path d="M -6 20 C -120 20 -150 -60 -140 -120 C -60 -120 0 -60 -6 20 Z"/>
+    <!-- right leaf -->
+    <path d="M 6 -20 C 120 -20 150 -100 140 -160 C 60 -160 0 -100 6 -20 Z"/>
   </g>
 </svg>`;
 

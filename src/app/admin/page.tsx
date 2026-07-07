@@ -8,6 +8,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AddClassForm, AddChildForm, InvitePanel } from "./AdminForms";
 import { BulkAddChildren } from "./BulkAddChildren";
 import { ClassRow, ChildRow, InviteRow, type LinkedParent } from "./ManageRows";
+import { TipsToggle } from "./TipsToggle";
 
 const t = getDictionary();
 
@@ -26,6 +27,7 @@ export default async function AdminDashboard() {
     { data: links },
     { data: profiles },
     { data: attendance },
+    { data: kg },
   ] = await Promise.all([
     supabase.from("classes").select("id, name").order("name"),
     supabase
@@ -47,6 +49,11 @@ export default async function AdminDashboard() {
       .from("attendance_records")
       .select("child_id, status")
       .eq("date", today),
+    supabase
+      .from("kindergartens")
+      .select("tips_enabled")
+      .eq("id", profile.kindergarten_id)
+      .maybeSingle(),
   ]);
 
   const roleCounts = { teacher: 0, parent: 0 };
@@ -228,6 +235,13 @@ export default async function AdminDashboard() {
               ))}
             </ul>
           )}
+        </Section>
+
+        {/* Settings */}
+        <Section title={t.admin.settings}>
+          <TipsToggle
+            enabled={(kg as { tips_enabled: boolean } | null)?.tips_enabled ?? false}
+          />
         </Section>
       </main>
     </div>
