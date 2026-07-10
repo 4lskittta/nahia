@@ -37,7 +37,7 @@ export default async function TeacherRoom({
   ] = await Promise.all([
     supabase
       .from("teacher_class_assignments")
-      .select("classes(id, name, children(id, full_name))"),
+      .select("classes(id, name, children(id, full_name, allergies, birthday))"),
     supabase.rpc("count_unread_messages"),
     supabase
       .from("attendance_records")
@@ -85,7 +85,12 @@ export default async function TeacherRoom({
     classes: {
       id: string;
       name: string;
-      children: { id: string; full_name: string }[];
+      children: {
+        id: string;
+        full_name: string;
+        allergies: string | null;
+        birthday: string | null;
+      }[];
     } | null;
   }[])
     .map((a) => a.classes)
@@ -101,6 +106,10 @@ export default async function TeacherRoom({
   ).length;
   const unmarkedCount = allKids.length - presentCount - absentCount;
 
+  // Birthday banner: children whose birthday (month-day) is today in UB.
+  const todayMD = today.slice(5);
+  const birthdayKids = allKids.filter((k) => k.birthday?.slice(5) === todayMD);
+
   return (
     // pb-40: last child cards must scroll clear of both the FAB and the tab bar.
     <div className="min-h-dvh pb-40">
@@ -115,6 +124,16 @@ export default async function TeacherRoom({
             ))}
           </section>
         )}
+
+        {/* Birthdays */}
+        {birthdayKids.map((k) => (
+          <div
+            key={k.id}
+            className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-center text-sm font-semibold text-amber-800"
+          >
+            {t.childInfo.birthdayToday.replace("{name}", k.full_name)}
+          </div>
+        ))}
 
         {/* Today at a glance */}
         {allKids.length > 0 && (
@@ -156,6 +175,21 @@ export default async function TeacherRoom({
           </Link>
         </div>
 
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href="/events"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white py-2.5 text-sm font-medium text-stone-600 shadow-sm"
+          >
+            📅 {t.events.title}
+          </Link>
+          <Link
+            href="/menu"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white py-2.5 text-sm font-medium text-stone-600 shadow-sm"
+          >
+            🍲 {t.menu.title}
+          </Link>
+        </div>
+
         <p className="text-center text-xs text-stone-400">
           {t.attendance.tapHint}
         </p>
@@ -186,6 +220,7 @@ export default async function TeacherRoom({
                       childId={child.id}
                       classId={cls.id}
                       name={child.full_name}
+                      allergies={child.allergies}
                       date={today}
                       initialStatus={attendanceByChild.get(child.id) ?? null}
                     />

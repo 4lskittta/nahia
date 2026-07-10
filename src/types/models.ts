@@ -64,6 +64,28 @@ export interface Child {
   class_id: string;
   full_name: string;
   photo_consent: boolean;
+  birthday: string | null;
+  allergies: string | null;
+  medical_notes: string | null;
+  emergency_phone: string | null;
+  created_at: string;
+}
+
+export interface KgEvent {
+  id: string;
+  kindergarten_id: string;
+  title: string;
+  body: string | null;
+  event_date: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface MenuDay {
+  id: string;
+  kindergarten_id: string;
+  menu_date: string;
+  body: string;
   created_at: string;
 }
 

@@ -14,7 +14,8 @@
     "test:activities": "node --env-file=.env.local scripts/test-activities.mjs",
     "test:phase5": "node --env-file=.env.local scripts/test-phase5.mjs",
     "test:phase6": "node --env-file=.env.local scripts/test-phase6.mjs",
-    "test:tips": "node --env-file=.env.local scripts/test-tips.mjs"
+    "test:tips": "node --env-file=.env.local scripts/test-tips.mjs",
+    "test:wave1": "node --env-file=.env.local scripts/test-wave1.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

@@ -345,3 +345,31 @@ Tips (parent→teacher): built in Phase 8b (below).
   tips fields; chat reads school QR), so run the migration BEFORE deploying.
   `test:tips` verifies toggle/QR gating, cross-class declaration blocking,
   teacher raw-row invisibility, current-month hiding + closed-month reveal.
+
+## Wave 1 — "The caring school" (2026-07-08)
+
+Feature research vs Brightwheel/Famly/Kinderpedia. Three waves planned:
+1) care data features, 2) web push, 3) marketing landing. This is wave 1.
+
+- **Child health/safety info** on `children` (birthday, allergies,
+  medical_notes, emergency_phone). Parents maintain it via the
+  `update_child_health` RPC (a targeted door — children UPDATE stays admin-only
+  so parents can't rename/move a child). Teachers see an ⚠️ allergy line right
+  on the room card (visible while serving food); 🎂 birthday banners on the
+  teacher room + parent home (month-day match, UB time). Parent hero card now
+  links to `/parent/child/[id]` (health form + attendance link).
+- **Events (Үйл явдал) + RSVP:** `events` (admin-write, member-read) +
+  `event_rsvps` (self-upsert, unique per person; admin reads all for counts).
+  Shared `/events` view for teachers+parents with Ирнэ/Ирэхгүй buttons;
+  `/admin/events` manages + shows counts. Past events dim; 14-day lookback.
+- **Weekly menu (Хоолны цэс):** `menus` one row per day (admin-write,
+  member-read, unique kg+date). `/admin/menu` = Mon–Sat editors for the current
+  UB week (empty = hidden); shared `/menu` shows the week, today highlighted.
+- **Photo gallery `/parent/gallery`:** 3-col grid of the child's photos from
+  existing activities (deduped shared class photos), thumbs + fullscreen viewer.
+  No migration needed.
+- Quick-access rows: parent home (Үйл явдал/Цэс/Цомог), teacher room
+  (Үйл явдал/Цэс), admin home (manage links).
+- **Deploy AFTER migration 0013** (teacher/parent home queries now select the
+  new children columns). `test:wave1` covers health-RPC authorization, event +
+  RSVP + menu RLS, and cross-tenant isolation.

@@ -14,6 +14,28 @@ export async function markNotificationRead(id: string): Promise<void> {
   revalidatePath("/parent");
 }
 
+/** Parent (or admin) maintains a child's health/safety info via the RPC. */
+export async function updateChildHealth(
+  childId: string,
+  input: {
+    birthday: string | null;
+    allergies: string;
+    medicalNotes: string;
+    emergencyPhone: string;
+  },
+): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_child_health", {
+    p_child_id: childId,
+    p_birthday: input.birthday,
+    p_allergies: input.allergies,
+    p_medical_notes: input.medicalNotes,
+    p_emergency_phone: input.emergencyPhone,
+  });
+  revalidatePath(`/parent/child/${childId}`);
+  return { ok: !error };
+}
+
 /** Parent confirms they've seen something (digest / incident / announcement). */
 export async function markTargetSeen(
   targetType: "digest" | "incident" | "announcement",

@@ -36,7 +36,7 @@ export default async function ParentDashboard() {
     { data: announcements },
     { data: attendance },
   ] = await Promise.all([
-    supabase.from("children").select("id, full_name, classes(name)").order("full_name"),
+    supabase.from("children").select("id, full_name, birthday, classes(name)").order("full_name"),
     supabase
       .from("notifications")
       .select("id, type, event_date, children(full_name)")
@@ -68,8 +68,10 @@ export default async function ParentDashboard() {
   const kids = (children ?? []) as unknown as {
     id: string;
     full_name: string;
+    birthday: string | null;
     classes: { name: string } | null;
   }[];
+  const birthdayKids = kids.filter((k) => k.birthday?.slice(5) === today.slice(5));
 
   // Per child: today's status + last-30-days present rate.
   const attRows = (attendance ?? []) as {
@@ -193,7 +195,7 @@ export default async function ParentDashboard() {
             return (
               <Link
                 key={child.id}
-                href={`/parent/attendance/${child.id}`}
+                href={`/parent/child/${child.id}`}
                 className="block rounded-3xl bg-gradient-to-br from-brand-400 to-brand-600 p-5 text-white shadow-lg shadow-brand-500/30"
               >
                 <div className="flex items-center gap-4">
@@ -236,6 +238,23 @@ export default async function ParentDashboard() {
             );
           })}
         </section>
+
+        {/* Birthdays */}
+        {birthdayKids.map((k) => (
+          <div
+            key={k.id}
+            className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-center text-sm font-semibold text-amber-800"
+          >
+            {t.childInfo.birthdayToday.replace("{name}", k.full_name)}
+          </div>
+        ))}
+
+        {/* Quick access */}
+        <div className="grid grid-cols-3 gap-2">
+          <QuickLink href="/events" emoji="📅" label={t.events.title} />
+          <QuickLink href="/menu" emoji="🍲" label={t.menu.title} />
+          <QuickLink href="/parent/gallery" emoji="🖼️" label={t.gallery.title} />
+        </div>
 
         {/* Announcements */}
         {announcementItems.length > 0 && (
@@ -284,5 +303,25 @@ export default async function ParentDashboard() {
         </section>
       </main>
     </div>
+  );
+}
+
+function QuickLink({
+  href,
+  emoji,
+  label,
+}: {
+  href: string;
+  emoji: string;
+  label: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex flex-col items-center gap-1 rounded-2xl border border-stone-200 bg-white px-2 py-3 shadow-sm"
+    >
+      <span className="text-2xl leading-none">{emoji}</span>
+      <span className="truncate text-xs font-medium text-stone-600">{label}</span>
+    </Link>
   );
 }

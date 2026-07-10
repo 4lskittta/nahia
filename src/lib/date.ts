@@ -15,6 +15,16 @@ export function formatDate(iso: string): string {
 import { getDictionary } from "@/lib/i18n";
 const t = getDictionary();
 
+/** The 7 ISO dates (Mon..Sun) of the current Ulaanbaatar week. */
+export function ulaanbaatarWeek(): string[] {
+  const now = new Date(Date.now() + UB_OFFSET_MS);
+  const dow = (now.getUTCDay() + 6) % 7; // Mon=0..Sun=6
+  const monday = new Date(now.getTime() - dow * 86_400_000);
+  return Array.from({ length: 7 }, (_, i) =>
+    new Date(monday.getTime() + i * 86_400_000).toISOString().slice(0, 10),
+  );
+}
+
 /** "Өнөөдөр" / "Өчигдөр" for the two most recent days, else the plain date. */
 export function formatRelativeDate(iso: string): string {
   const today = ulaanbaatarToday();

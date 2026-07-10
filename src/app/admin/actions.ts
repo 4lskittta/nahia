@@ -192,6 +192,70 @@ export async function revokeInvite(id: string): Promise<Result> {
   return { ok: true };
 }
 
+export async function createEvent(
+  title: string,
+  eventDate: string,
+  body: string,
+): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("events").insert({
+    kindergarten_id: admin.kindergarten_id,
+    title: title.trim(),
+    body: body.trim() || null,
+    event_date: eventDate,
+    created_by: admin.id,
+  });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin/events");
+  return { ok: true };
+}
+
+export async function deleteEvent(id: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("events").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin/events");
+  return { ok: true };
+}
+
+/** Upsert one day's menu; empty body deletes the day. */
+export async function saveMenuDay(
+  menuDate: string,
+  body: string,
+): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const trimmed = body.trim();
+  const { error } = trimmed
+    ? await supabase.from("menus").upsert(
+        {
+          kindergarten_id: admin.kindergarten_id,
+          menu_date: menuDate,
+          body: trimmed,
+        },
+        { onConflict: "kindergarten_id,menu_date" },
+      )
+    : await supabase
+        .from("menus")
+        .delete()
+        .eq("kindergarten_id", admin.kindergarten_id)
+        .eq("menu_date", menuDate);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin/menu");
+  return { ok: true };
+}
+
 export async function postAnnouncement(
   title: string,
   body: string,

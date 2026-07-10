@@ -18,12 +18,14 @@ export function RoomChildCard({
   childId,
   classId,
   name,
+  allergies,
   date,
   initialStatus,
 }: {
   childId: string;
   classId: string;
   name: string;
+  allergies?: string | null;
   date: string;
   initialStatus: AttendanceStatus | null;
 }) {
@@ -70,6 +72,11 @@ export function RoomChildCard({
               ? t.attendance.absent
               : "—"}
         </span>
+        {allergies && (
+          <span className="block truncate text-xs font-medium text-amber-700">
+            ⚠️ {allergies}
+          </span>
+        )}
       </span>
       <span
         className={[

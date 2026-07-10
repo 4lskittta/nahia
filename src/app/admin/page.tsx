@@ -180,6 +180,21 @@ export default async function AdminDashboard() {
           📣 {t.announcement.title} →
         </Link>
 
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href="/admin/events"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-brand-200 bg-white py-3 text-sm font-semibold text-brand-600 shadow-sm"
+          >
+            📅 {t.events.title}
+          </Link>
+          <Link
+            href="/admin/menu"
+            className="flex items-center justify-center gap-2 rounded-2xl border border-brand-200 bg-white py-3 text-sm font-semibold text-brand-600 shadow-sm"
+          >
+            🍲 {t.menu.title}
+          </Link>
+        </div>
+
         {/* Classes */}
         <Section title={t.admin.classes}>
           <AddClassForm />
