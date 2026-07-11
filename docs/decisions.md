@@ -395,3 +395,13 @@ Feature research vs Brightwheel/Famly/Kinderpedia. Three waves planned:
   action, thread-tagged so messages replace instead of stack), announcement
   (all kg members except the author). All texts from the dictionary.
 - iOS requires the installed PWA (16.4+); Android Chrome works out of the box.
+
+## Wave 3 — Marketing landing (2026-07-08)
+
+- `/` (logged-out) is now a real product page in Mongolian: hero (sprout mark,
+  tagline, "Танилцуулга хүсэх" mailto CTA + login), who-it's-for, 6 feature
+  cards, a dark privacy section (the RLS story in plain words), 3 getting-
+  started steps, pricing card (₮200,000/сар, 1 month free), contact, footer.
+  All copy in mn.ts (landing.*). Contact email is the personal gmail until the
+  dedicated support address exists. Signed-in users still route straight to
+  their role home.
