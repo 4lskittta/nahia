@@ -79,6 +79,18 @@ export const mn = {
     title: "Цомог",
     empty: "Одоогоор зураг алга",
   },
+  push: {
+    prompt: "Шинэ мэдэгдэл, зурвасыг шууд утсандаа хүлээн авах уу?",
+    enable: "Асаах",
+    later: "Дараа",
+    // Notification texts (sent from the server).
+    absentTitle: "Ирц",
+    absentBody: "{name} өнөөдөр цэцэрлэгт ирээгүй гэж тэмдэглэгдлээ.",
+    incidentTitle: "Багшаас мэдэгдэл",
+    incidentBody: "{name}: {template}",
+    messageTitle: "Шинэ зурвас",
+    announcementTitle: "Зарлал",
+  },
   roles: {
     admin: "Захирал",
     teacher: "Багш",

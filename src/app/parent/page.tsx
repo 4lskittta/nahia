@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n";
 import { formatRelativeDate, ulaanbaatarToday } from "@/lib/date";
 import { CLASS_BUCKET, INCIDENT_BUCKET, thumbPath } from "@/lib/photos";
 import { AppHeader } from "@/components/AppHeader";
+import { PushManager } from "@/components/PushManager";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
 import { EmptyState } from "@/components/EmptyState";
 import { AlertList, type Alert } from "./AlertList";
@@ -186,6 +187,10 @@ export default async function ParentDashboard() {
     <div className="min-h-dvh">
       <AppHeader title={t.parent.dashboard} subtitle={profile.full_name} />
       <main className="mx-auto w-full max-w-md space-y-6 p-4 pb-24">
+        <PushManager
+          profileId={profile.id}
+          kindergartenId={profile.kindergarten_id}
+        />
         <AlertList alerts={alerts} />
 
         {/* Child hero card(s): who this app is about, front and center */}

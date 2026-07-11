@@ -373,3 +373,25 @@ Feature research vs Brightwheel/Famly/Kinderpedia. Three waves planned:
 - **Deploy AFTER migration 0013** (teacher/parent home queries now select the
   new children columns). `test:wave1` covers health-RPC authorization, event +
   RSVP + menu RLS, and cross-tenant isolation.
+
+## Wave 2 — Web push notifications (2026-07-08)
+
+- **Stack:** VAPID keys (public in NEXT_PUBLIC_*, private server-only; set in
+  .env.local + Vercel prod/preview), `web-push` lib, `public/sw.js` service
+  worker (show notification + focus/open the target URL on click).
+- **`push_subscriptions`** (migration 0014): endpoint-unique rows per device;
+  RLS strictly self-service. Subscribing happens in `PushManager` (mounted on
+  parent home + teacher room): silent re-sync if permission already granted,
+  otherwise a small dismissible 🔔 card (permission request needs a gesture).
+- **Sending is server-side** (`lib/push.ts`): reads the RECIPIENTS'
+  subscriptions via a service-role client (`lib/supabase/admin.ts`, guarded by
+  `import "server-only"` — first use of the service key in the app; used only
+  for this infra read, never for tenant data on behalf of a user). Failures
+  never break the triggering action; 404/410 subscriptions are pruned.
+  SUPABASE_SERVICE_ROLE_KEY added to Vercel env for this.
+- **Triggers wired:** absence (only NEWLY-absent per day — corrections/re-saves
+  don't re-push; tagged per child+date), incident (activity insert moved from
+  client to `logActivities` server action), message (`sendMessage` server
+  action, thread-tagged so messages replace instead of stack), announcement
+  (all kg members except the author). All texts from the dictionary.
+- iOS requires the installed PWA (16.4+); Android Chrome works out of the box.

@@ -25,6 +25,58 @@ export async function startThread(
   redirect(`/messages/${data as string}`);
 }
 
+/**
+ * Send a chat message (RLS validates sender + participant), then push-notify
+ * the other participant's devices.
+ */
+export async function sendMessage(
+  threadId: string,
+  body: string,
+): Promise<{
+  ok: boolean;
+  message?: { id: string; sender_id: string; body: string; created_at: string };
+}> {
+  const profile = await getProfile();
+  if (!profile) return { ok: false };
+  const text = body.trim();
+  if (!text || text.length > 2000) return { ok: false };
+
+  const supabase = await createClient();
+  const { data: msg, error } = await supabase
+    .from("messages")
+    .insert({
+      thread_id: threadId,
+      kindergarten_id: profile.kindergarten_id,
+      sender_id: profile.id,
+      body: text,
+    })
+    .select("id, sender_id, body, created_at")
+    .single();
+  if (error || !msg) return { ok: false };
+
+  // Notify the counterpart (participant read of the thread row).
+  const { data: thread } = await supabase
+    .from("message_threads")
+    .select("teacher_id, parent_id")
+    .eq("id", threadId)
+    .maybeSingle();
+  const th = thread as { teacher_id: string; parent_id: string } | null;
+  if (th) {
+    const { getDictionary } = await import("@/lib/i18n");
+    const { sendPushTo } = await import("@/lib/push");
+    const t = getDictionary();
+    const other = th.teacher_id === profile.id ? th.parent_id : th.teacher_id;
+    await sendPushTo([other], {
+      title: `${t.push.messageTitle} · ${profile.full_name}`,
+      body: text.length > 90 ? `${text.slice(0, 90)}…` : text,
+      url: `/messages/${threadId}`,
+      tag: `thread-${threadId}`,
+    });
+  }
+
+  return { ok: true, message: msg as never };
+}
+
 /** Parent declares an (anonymous) appreciation for a teacher. The DB trigger
  *  stamps the current Ulaanbaatar month; RLS checks the parent↔teacher link. */
 export async function declareTip(

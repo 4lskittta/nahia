@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getDictionary } from "@/lib/i18n";
 import { uploadActivityPhoto, uploadIncidentPhoto } from "@/lib/photos";
+import { logActivities } from "../actions";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/Button";
 import type { ActivityType } from "@/types/models";
@@ -128,22 +129,18 @@ export function LogForm({
       }
 
       setStatus(t.common.saving);
-      const batchId = crypto.randomUUID();
       const rows = kids.map((childId) => ({
-        kindergarten_id: kindergartenId,
-        class_id: classId,
         child_id: childId,
         type,
         note: note.trim() || null,
         photo_paths: pathsByChild.get(childId) ?? sharedPaths,
         template_id: type === "incident" ? (template?.id ?? null) : null,
         template_label: type === "incident" ? (template?.label ?? null) : null,
-        batch_id: batchId,
-        created_by: profileId,
       }));
 
-      const { error } = await supabase.from("activities").insert(rows);
-      if (error) throw error;
+      // Server action inserts (RLS applies) and pushes incident notifications.
+      const res = await logActivities(classId, rows);
+      if (!res.ok) throw new Error("insert failed");
 
       router.push("/teacher?saved=1");
       router.refresh();

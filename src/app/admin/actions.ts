@@ -272,6 +272,23 @@ export async function postAnnouncement(
   });
   if (error) return { ok: false, error: error.message };
 
+  // Push-notify everyone in the kindergarten (admin may read kg profiles).
+  const { getDictionary } = await import("@/lib/i18n");
+  const { sendPushTo } = await import("@/lib/push");
+  const t = getDictionary();
+  const { data: members } = await supabase
+    .from("profiles")
+    .select("id")
+    .neq("id", admin.id);
+  await sendPushTo(
+    ((members ?? []) as { id: string }[]).map((m) => m.id),
+    {
+      title: `📣 ${t.push.announcementTitle}`,
+      body: title.trim(),
+      url: "/",
+    },
+  );
+
   revalidatePath("/admin/announcements");
   return { ok: true };
 }

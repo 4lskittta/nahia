@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getDictionary } from "@/lib/i18n";
+import { sendMessage } from "@/app/messages/actions";
 
 const t = getDictionary();
 
@@ -85,21 +86,13 @@ export function Chat({
     if (!body || busy) return;
     setBusy(true);
 
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("messages")
-      .insert({
-        thread_id: threadId,
-        kindergarten_id: kindergartenId,
-        sender_id: myId,
-        body,
-      })
-      .select("id, sender_id, body, created_at")
-      .single();
+    // Server action: inserts under RLS, then push-notifies the counterpart.
+    const res = await sendMessage(threadId, body);
 
     setBusy(false);
-    if (!error && data) {
-      setPending((p) => [...p, data as ChatMessage]);
+    if (res.ok && res.message) {
+      const m = res.message as ChatMessage;
+      setPending((p) => (p.some((x) => x.id === m.id) ? p : [...p, m]));
       setDraft("");
       router.refresh();
     }

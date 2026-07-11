@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
 import { ulaanbaatarToday } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
+import { PushManager } from "@/components/PushManager";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/EmptyState";
@@ -116,6 +117,10 @@ export default async function TeacherRoom({
       <AppHeader title={t.teacher.dashboard} subtitle={profile.full_name} />
       {saved && <Toast text={t.activity.saved} />}
       <main className="mx-auto w-full max-w-md space-y-5 p-4">
+        <PushManager
+          profileId={profile.id}
+          kindergartenId={profile.kindergarten_id}
+        />
         {/* Unread announcements from the director */}
         {unreadAnnouncements.length > 0 && (
           <section className="space-y-2">
