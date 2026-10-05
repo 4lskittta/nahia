@@ -74,19 +74,23 @@ Vercel's own panel notes it is expanding its IP range and that the old
 
 ### Adding them at onamae
 
-1. [ ] お名前.com Navi → **ネームサーバー/DNS** → **ドメインのDNSレコード設定**
+1. [ ] お名前.com Navi → **ネームサーバー/DNS**. Three options appear:
 
-       If it asks you to choose between a *domain* DNS setting and a *server*
-       DNS setting, choose **ドメイン (domain)**. The server option is for
-       onamae's own rental hosting (レンタルサーバー), which we do not use —
-       our server is Vercel.
+       | Menu item | What it does |
+       | --- | --- |
+       | ネームサーバー設定 | Changes *which* nameservers run your DNS — not this |
+       | **ドメインDNS設定** | **Edits the records themselves — this one** |
+       | サーバーDNS設定 | For onamae's own rental hosting, which we do not have |
 2. [ ] Select `nahia.net` → **次へ進む**
 3. [ ] **DNSレコード設定を利用する** → **設定する**
-4. [ ] Add the `A` record: ホスト名 empty, TYPE `A`, VALUE `216.198.79.1`,
+4. [ ] Add the `A` record: ホスト名 **empty**, TYPE `A`, VALUE `216.198.79.1`,
        TTL 3600 → **追加**
 5. [ ] Add the `CNAME`: ホスト名 `www`, TYPE `CNAME`, VALUE the
        `...vercel-dns-017.com` value, TTL 3600 → **追加**
 6. [ ] **確認画面へ進む** → **設定する**
+
+An empty ホスト名 is how onamae writes "the domain itself" — it is the same
+thing Vercel displays as `@`.
 
 Watch for a pre-existing `A` record on the apex (onamae's parking page) or an
 active **URL転送設定** — either will fight the new record. Remove them.
