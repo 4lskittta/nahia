@@ -244,6 +244,15 @@ export default async function ParentDashboard() {
           })}
         </section>
 
+        {/* Чөлөө: the one thing a parent needs to TELL the school, not just read.
+            Full width and above the fold so it beats opening Messenger. */}
+        <Link
+          href="/parent/absence"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white p-3.5 font-semibold text-stone-700 shadow-sm active:bg-stone-50"
+        >
+          🚫 {t.absence.title}
+        </Link>
+
         {/* Birthdays */}
         {birthdayKids.map((k) => (
           <div

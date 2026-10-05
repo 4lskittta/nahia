@@ -26,3 +26,20 @@ body {
   /* Prevent iOS Safari from auto-zooming form fields with <16px text. */
   -webkit-text-size-adjust: 100%;
 }
+
+/* Printing (the monthly attendance report): drop the app chrome and any
+   on-screen-only controls so the paper shows just the tables. */
+@media print {
+  .no-print,
+  header,
+  nav {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}

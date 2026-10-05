@@ -405,3 +405,56 @@ Feature research vs Brightwheel/Famly/Kinderpedia. Three waves planned:
   All copy in mn.ts (landing.*). Contact email is the personal gmail until the
   dedicated support address exists. Signed-in users still route straight to
   their role home.
+
+## Wave 4 — Pre-pilot blockers (2026-09-22)
+
+Prompted by a full pre-sales audit before visiting a real kindergarten. Four
+items: two that would have broken a live pilot, two that sell the director.
+
+- **Password reset (the real blocker).** There was no `resetPasswordForEmail`
+  anywhere — a parent who forgot their password was locked out permanently.
+  Now: "Нууц үгээ мартсан уу?" on `/login` → Supabase mails a link →
+  `/auth/callback` (a Route Handler, so it can write cookies) exchanges the
+  one-time `code` for a session → `/reset` takes the new password. The callback
+  only ever redirects to an in-app path, and the "link sent" screen is shown
+  even on error so the app never reveals which addresses are registered.
+  **Requires**: `/auth/callback` added to Supabase → Authentication → URL
+  Configuration → Redirect URLs, for BOTH localhost and the production domain.
+- **Email confirmation is now handled either way.** `signUp` previously routed
+  to `/` unconditionally; if confirmation is switched on in Supabase, that meant
+  a silent dead end. Now a signup that returns no session shows an "и-мэйлээ
+  баталгаажуулна уу" screen. Recommendation for the pilot: keep confirmation ON
+  in production (a real address is what makes password reset work at all), and
+  OFF locally so the test scripts keep running.
+- **Absence notices (Чөлөө) — migration 0015.** Information only flowed one way
+  (teacher marks absent → parent alerted), so "маргааш ирэхгүй" stayed in
+  Messenger — and a habit that stays in Messenger keeps Messenger alive.
+  `absence_notices` (one row per child per day, upsert to edit) with reason
+  sick/family/travel/other + optional note.
+  - **RLS reuses the attendance three-way rule** for reads (admin / the child's
+    teacher / the child's parent), but writes are **parent-only** (plus admin,
+    for when a parent phones the office). A teacher recording an absence is what
+    `attendance_records` is for, so teachers deliberately cannot write here.
+  - A BEFORE trigger refuses backdating (same reasoning as the tips period
+    stamp) — a notice is a heads-up, not a way to rewrite attendance history.
+  - No `notifications` row: teachers have no alert list UI, so the notice
+    surfaces where they already look — a morning banner + a 🚫 line on the room
+    card — plus a web push at the moment it is filed.
+  - **It pre-fills the morning sweep:** on the bulk Ирц screen a child with a
+    notice starts as Ирээгүй with the reason underneath, so the teacher confirms
+    instead of typing. An already-saved record still wins.
+  - Parent entry point is a full-width button on the home screen, above the
+    fold — it has to be faster than opening Messenger.
+  - `npm run test:absence` proves: own-child-only filing, classmate's parent
+    blocked on read AND write, teacher-of-another-class blind, teachers can't
+    write, backdating refused, upsert edits in place, cross-tenant isolation.
+- **Monthly attendance report `/admin/reports`.** No migration — it is built
+  from `attendance_records`, which admin RLS already scopes to the whole
+  kindergarten. Per class: present/absent/% per child plus a class total, month
+  arrows (no future months), print view (`@media print` drops the app chrome)
+  and a CSV download with a BOM so Excel opens Cyrillic correctly. This is what
+  the director hands upward at month end — the reason to keep paying after the
+  free month.
+
+**Deploy order:** run migration 0015 BEFORE deploying — the teacher room and the
+bulk attendance screen both query `absence_notices` on load.

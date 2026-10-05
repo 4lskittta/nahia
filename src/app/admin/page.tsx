@@ -195,6 +195,14 @@ export default async function AdminDashboard() {
           </Link>
         </div>
 
+        {/* The report the director hands upward at month end. */}
+        <Link
+          href="/admin/reports"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-brand-200 bg-white py-3 text-sm font-semibold text-brand-600 shadow-sm"
+        >
+          📊 {t.report.title} →
+        </Link>
+
         {/* Classes */}
         <Section title={t.admin.classes}>
           <AddClassForm />

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { getDictionary } from "@/lib/i18n";
 import { saveAttendance } from "./attendance/actions";
-import type { AttendanceStatus } from "@/types/models";
+import type { AbsenceReason, AttendanceStatus } from "@/types/models";
 
 const t = getDictionary();
 
@@ -21,6 +21,7 @@ export function RoomChildCard({
   allergies,
   date,
   initialStatus,
+  absenceReason,
 }: {
   childId: string;
   classId: string;
@@ -28,6 +29,8 @@ export function RoomChildCard({
   allergies?: string | null;
   date: string;
   initialStatus: AttendanceStatus | null;
+  /** Set when a parent filed a Чөлөө notice for this child today. */
+  absenceReason?: AbsenceReason | null;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<AttendanceStatus | null>(initialStatus);
@@ -72,6 +75,11 @@ export function RoomChildCard({
               ? t.attendance.absent
               : "—"}
         </span>
+        {absenceReason && (
+          <span className="block truncate text-xs font-medium text-stone-500">
+            🚫 {t.absence.short}: {t.absence.reasons[absenceReason]}
+          </span>
+        )}
         {allergies && (
           <span className="block truncate text-xs font-medium text-amber-700">
             ⚠️ {allergies}

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { RoomChildCard } from "./RoomChildCard";
 import { Toast } from "@/components/Toast";
-import type { AttendanceStatus } from "@/types/models";
+import type { AbsenceReason, AttendanceStatus } from "@/types/models";
 
 const t = getDictionary();
 
@@ -35,6 +35,7 @@ export default async function TeacherRoom({
     { data: attendance },
     { data: announcements },
     { data: annReceipts },
+    { data: notices },
   ] = await Promise.all([
     supabase
       .from("teacher_class_assignments")
@@ -54,6 +55,12 @@ export default async function TeacherRoom({
       .select("target_id")
       .eq("target_type", "announcement")
       .eq("profile_id", profile.id),
+    // Чөлөө filed by parents for today — RLS already limits this to the
+    // teacher's own children.
+    supabase
+      .from("absence_notices")
+      .select("child_id, reason, note")
+      .eq("date", today),
   ]);
   const unread = Number(unreadCount ?? 0);
 
@@ -79,6 +86,12 @@ export default async function TeacherRoom({
   const attendanceByChild = new Map(
     ((attendance ?? []) as { child_id: string; status: AttendanceStatus }[]).map(
       (r) => [r.child_id, r.status],
+    ),
+  );
+
+  const noticeByChild = new Map(
+    ((notices ?? []) as { child_id: string; reason: AbsenceReason; note: string | null }[]).map(
+      (n) => [n.child_id, n],
     ),
   );
 
@@ -139,6 +152,31 @@ export default async function TeacherRoom({
             {t.childInfo.birthdayToday.replace("{name}", k.full_name)}
           </div>
         ))}
+
+        {/* Чөлөө: parents told us before the day started */}
+        {noticeByChild.size > 0 && (
+          <div className="rounded-2xl border border-stone-300 bg-stone-50 p-3">
+            <div className="text-xs font-semibold text-stone-500">
+              {t.absence.short} · {t.common.today}
+            </div>
+            <ul className="mt-1 space-y-0.5">
+              {allKids
+                .filter((k) => noticeByChild.has(k.id))
+                .map((k) => {
+                  const n = noticeByChild.get(k.id)!;
+                  return (
+                    <li key={k.id} className="text-sm text-stone-700">
+                      <span className="font-medium">{k.full_name}</span> —{" "}
+                      {t.absence.reasons[n.reason]}
+                      {n.note && (
+                        <span className="text-stone-500"> ({n.note})</span>
+                      )}
+                    </li>
+                  );
+                })}
+            </ul>
+          </div>
+        )}
 
         {/* Today at a glance */}
         {allKids.length > 0 && (
@@ -228,6 +266,7 @@ export default async function TeacherRoom({
                       allergies={child.allergies}
                       date={today}
                       initialStatus={attendanceByChild.get(child.id) ?? null}
+                      absenceReason={noticeByChild.get(child.id)?.reason ?? null}
                     />
                   </li>
                 ))}

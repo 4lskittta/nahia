@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getDictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
@@ -9,15 +9,40 @@ import { Field } from "@/components/ui/Input";
 
 const t = getDictionary();
 
-// Single screen with a login/register toggle. Auth runs in the browser via the
-// Supabase client (it sets the session cookie, which the server then reads).
+type Mode = "login" | "register" | "forgot";
+
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+// Single screen with login / register / forgot-password modes. Auth runs in the
+// browser via the Supabase client (it sets the session cookie, which the server
+// then reads).
+function LoginForm() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const params = useSearchParams();
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    // Bounced back from /auth/callback with a dead recovery link.
+    params.get("error") === "link" ? t.auth.resetLinkInvalid : null,
+  );
   const [busy, setBusy] = useState(false);
+  // Terminal states: the mail is out, nothing more to do on this screen.
+  const [sentReset, setSentReset] = useState(false);
+  const [needsConfirm, setNeedsConfirm] = useState(false);
+
+  function switchTo(next: Mode) {
+    setMode(next);
+    setError(null);
+    setSentReset(false);
+    setNeedsConfirm(false);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,18 +50,45 @@ export default function LoginPage() {
     setBusy(true);
     const supabase = createClient();
 
-    const { error } =
-      mode === "login"
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password });
-
-    setBusy(false);
-    if (error) {
-      setError(
-        mode === "login" ? t.auth.invalidCredentials : t.auth.genericError,
-      );
+    if (mode === "forgot") {
+      // The link lands on /auth/callback, which trades the code for a session
+      // and forwards to /reset.
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/reset`,
+      });
+      setBusy(false);
+      // Deliberately shown even on error: never reveal whether an address is
+      // registered.
+      if (error) console.error(error);
+      setSentReset(true);
       return;
     }
+
+    if (mode === "login") {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      setBusy(false);
+      if (error) return setError(t.auth.invalidCredentials);
+      router.replace("/");
+      router.refresh();
+      return;
+    }
+
+    // Register. If email confirmation is ON in Supabase, signUp returns no
+    // session — the user must click the mailed link before they can sign in.
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/`,
+      },
+    });
+    setBusy(false);
+    if (error) return setError(t.auth.genericError);
+    if (!data.session) return setNeedsConfirm(true);
+
     // Send them to "/", which routes by profile (or to onboarding if new).
     router.replace("/");
     router.refresh();
@@ -51,46 +103,88 @@ export default function LoginPage() {
         <h1 className="text-center text-2xl font-bold">{t.common.appName}</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <Field
-          label={t.auth.email}
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <Field
-          label={t.auth.password}
-          type="password"
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          required
-          minLength={6}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+      {needsConfirm ? (
+        <div className="flex flex-col gap-4 text-center">
+          <p className="text-lg font-semibold">✉️ {t.auth.confirmEmailTitle}</p>
+          <p className="text-sm text-stone-600">
+            {t.auth.confirmEmailBody.replace("{email}", email)}
+          </p>
+          <Button size="lg" variant="secondary" onClick={() => switchTo("login")}>
+            {t.auth.backToLogin}
+          </Button>
+        </div>
+      ) : sentReset ? (
+        <div className="flex flex-col gap-4 text-center">
+          <p className="text-lg font-semibold">✉️ {t.auth.resetSent}</p>
+          <p className="text-sm text-stone-600">{t.auth.resetSentBody}</p>
+          <Button size="lg" variant="secondary" onClick={() => switchTo("login")}>
+            {t.auth.backToLogin}
+          </Button>
+        </div>
+      ) : (
+        <>
+          {mode === "forgot" && (
+            <p className="text-center text-sm text-stone-600">
+              {t.auth.resetHint}
+            </p>
+          )}
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <Field
+              label={t.auth.email}
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            {mode !== "forgot" && (
+              <Field
+                label={t.auth.password}
+                type="password"
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            )}
 
-        <Button type="submit" size="lg" disabled={busy}>
-          {busy
-            ? t.common.loading
-            : mode === "login"
-              ? t.auth.loginButton
-              : t.auth.registerButton}
-        </Button>
-      </form>
+            {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <button
-        type="button"
-        onClick={() => {
-          setMode(mode === "login" ? "register" : "login");
-          setError(null);
-        }}
-        className="text-center text-sm text-brand-600 underline"
-      >
-        {mode === "login" ? t.auth.noAccount : t.auth.haveAccount}
-      </button>
+            <Button type="submit" size="lg" disabled={busy}>
+              {busy
+                ? t.common.loading
+                : mode === "login"
+                  ? t.auth.loginButton
+                  : mode === "register"
+                    ? t.auth.registerButton
+                    : t.auth.sendResetLink}
+            </Button>
+          </form>
+
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => switchTo(mode === "login" ? "register" : "login")}
+              className="text-center text-sm text-brand-600 underline"
+            >
+              {mode === "login" ? t.auth.noAccount : t.auth.haveAccount}
+            </button>
+            {mode !== "forgot" && (
+              <button
+                type="button"
+                onClick={() => switchTo("forgot")}
+                className="text-center text-sm text-stone-500 underline"
+              >
+                {t.auth.forgotPassword}
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </main>
   );
 }

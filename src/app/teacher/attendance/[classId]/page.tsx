@@ -5,7 +5,7 @@ import { getDictionary } from "@/lib/i18n";
 import { ulaanbaatarToday, formatDate } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
 import { AttendanceForm } from "./AttendanceForm";
-import type { AttendanceStatus } from "@/types/models";
+import type { AbsenceReason, AttendanceStatus } from "@/types/models";
 
 const t = getDictionary();
 
@@ -21,7 +21,7 @@ export default async function TakeAttendance({
   const supabase = await createClient();
   const today = ulaanbaatarToday();
 
-  const [{ data: cls }, { data: children }, { data: records }] =
+  const [{ data: cls }, { data: children }, { data: records }, { data: notices }] =
     await Promise.all([
       supabase.from("classes").select("name").eq("id", classId).maybeSingle(),
       supabase
@@ -34,6 +34,11 @@ export default async function TakeAttendance({
         .select("child_id, status")
         .eq("class_id", classId)
         .eq("date", today),
+      // Чөлөө the parents filed for today (RLS scopes it to this teacher).
+      supabase
+        .from("absence_notices")
+        .select("child_id, reason")
+        .eq("date", today),
     ]);
 
   const kids = (children ?? []) as { id: string; full_name: string }[];
@@ -44,11 +49,26 @@ export default async function TakeAttendance({
       (r) => [r.child_id, r.status],
     ),
   );
-  const initial = kids.map((k) => ({
-    childId: k.id,
-    fullName: k.full_name,
-    status: saved.get(k.id) ?? ("present" as AttendanceStatus),
-  }));
+  const noticeByChild = new Map(
+    ((notices ?? []) as { child_id: string; reason: AbsenceReason }[]).map((n) => [
+      n.child_id,
+      n.reason,
+    ]),
+  );
+
+  // A parent's notice pre-marks their child absent, so the morning sweep is
+  // just a confirmation. An already-saved record still wins (the teacher may
+  // have seen the child arrive after all).
+  const initial = kids.map((k) => {
+    const reason = noticeByChild.get(k.id) ?? null;
+    return {
+      childId: k.id,
+      fullName: k.full_name,
+      status:
+        saved.get(k.id) ?? ((reason ? "absent" : "present") as AttendanceStatus),
+      noticeReason: reason,
+    };
+  });
 
   return (
     <div className="min-h-dvh pb-28">

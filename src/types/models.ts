@@ -102,6 +102,20 @@ export interface AttendanceRecord {
   marked_at: string;
 }
 
+export type AbsenceReason = "sick" | "family" | "travel" | "other";
+
+/** A parent's heads-up that their child will not come on a given day (Чөлөө). */
+export interface AbsenceNotice {
+  id: string;
+  kindergarten_id: string;
+  child_id: string;
+  date: string;
+  reason: AbsenceReason;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
 export type ActivityType = "photo" | "meal" | "nap" | "note" | "incident";
 
 /** One logged event for ONE child (multi-select posts fan out, one row each). */

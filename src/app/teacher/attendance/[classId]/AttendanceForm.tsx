@@ -5,11 +5,17 @@ import { useRouter } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { saveAttendance } from "../actions";
-import type { AttendanceStatus } from "@/types/models";
+import type { AbsenceReason, AttendanceStatus } from "@/types/models";
 
 const t = getDictionary();
 
-type Row = { childId: string; fullName: string; status: AttendanceStatus };
+type Row = {
+  childId: string;
+  fullName: string;
+  status: AttendanceStatus;
+  /** Reason the parent gave, when they filed a Чөлөө notice for this day. */
+  noticeReason?: AbsenceReason | null;
+};
 
 // The <60s screen: everyone starts present; tap only the absentees, then Save.
 export function AttendanceForm({
@@ -72,7 +78,14 @@ export function AttendanceForm({
                     : "border-red-300 bg-red-50",
                 ].join(" ")}
               >
-                <span className="font-medium">{r.fullName}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{r.fullName}</span>
+                  {r.noticeReason && (
+                    <span className="block text-xs text-stone-500">
+                      🚫 {t.absence.short}: {t.absence.reasons[r.noticeReason]}
+                    </span>
+                  )}
+                </span>
                 <span
                   className={[
                     "rounded-full px-3 py-1 text-sm font-semibold",
