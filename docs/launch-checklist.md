@@ -92,6 +92,15 @@ Vercel's own panel notes it is expanding its IP range and that the old
 An empty ホスト名 is how onamae writes "the domain itself" — it is the same
 thing Vercel displays as `@`.
 
+Two things this screen will reject without explaining well:
+
+- **No trailing dot in VALUE.** onamae appends it itself and shows a red banner
+  (末尾の「.」ドットは…入力しないでください) if you type one. A space copied
+  along with the value trips the same check. When in doubt, clear the field and
+  type the value by hand.
+- **追加 only stages a row.** Nothing is saved until 確認画面へ進む → 設定する
+  at the bottom of the page.
+
 Watch for a pre-existing `A` record on the apex (onamae's parking page) or an
 active **URL転送設定** — either will fight the new record. Remove them.
 
