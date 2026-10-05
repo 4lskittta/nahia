@@ -54,32 +54,54 @@ state until you do Phase 2. Nothing is broken.
 
 ## Phase 2 — Point nahia.net at Vercel
 
-Two ways. **Use the nameserver route**: it puts every record (website *and*
-email) in one place, and Vercel issues the SSL certificate automatically.
+**Decision: keep DNS at onamae.** The earlier draft of this runbook said to hand
+the nameservers to Vercel. Once the domain was added in Vercel, the dashboard
+showed the two records to add at the registrar instead — and that route is
+better here: no 24–48 hour nameserver propagation before the email setup in
+Phase 4 can even start. One rule either way: **all DNS records live in one
+place**, and that place is now onamae.
 
-### Recommended: hand DNS to Vercel
+### The records (copy the values from YOUR Vercel dashboard)
 
-1. [ ] onamae.com → log in → **ドメイン** tab → **ドメイン機能一覧**
-2. [ ] **ネームサーバーの変更** (change nameservers)
-3. [ ] Tick `nahia.net`, choose the **他のネームサーバーを利用** tab
-       (use other nameservers)
-4. [ ] Enter:
-       - `ns1.vercel-dns.com`
-       - `ns2.vercel-dns.com`
-5. [ ] **確認画面へ進む** → **設定する**
+| Type | Name (ホスト名) | Value |
+| --- | --- | --- |
+| `A` | *(empty = the apex)* | `216.198.79.1` |
+| `CNAME` | `www` | `2e7f43c86512fc3f.vercel-dns-017.com` |
 
-Menu labels shift slightly between onamae redesigns; look for
-ネームサーバー (nameserver) and 変更 (change).
+The CNAME value is unique to this project — never copy one from a blog post.
+Vercel's own panel notes it is expanding its IP range and that the old
+`76.76.21.21` is legacy, which is exactly why these get copied fresh each time.
 
-### Alternative: keep DNS at onamae
+### Adding them at onamae
 
-Only if the nameserver change fails. onamae → **DNS設定/転送設定** → add the
-exact records Vercel shows you in Phase 3 (an A record for the apex, a CNAME
-for `www`). **Copy Vercel's values from the dashboard** — do not reuse an IP
-address found in a blog post, they change.
+1. [ ] お名前.com Navi → **ドメイン** → **DNS** → **DNS設定/転送設定**
+2. [ ] Select `nahia.net` → 次へ
+3. [ ] **DNSレコード設定を利用する** → 設定する
+4. [ ] Add the `A` record: ホスト名 empty, TYPE `A`, VALUE `216.198.79.1`,
+       TTL 3600 → **追加**
+5. [ ] Add the `CNAME`: ホスト名 `www`, TYPE `CNAME`, VALUE the
+       `...vercel-dns-017.com` value, TTL 3600 → **追加**
+6. [ ] **確認画面へ進む** → **設定する**
 
-> **Timing:** nameserver changes can take up to 24–48 hours to propagate
-> (usually under an hour). Do this *now*, not the night before a visit.
+Watch for a pre-existing `A` record on the apex (onamae's parking page) or an
+active **URL転送設定** — either will fight the new record. Remove them.
+
+Propagation is usually minutes here, since the nameservers are not changing.
+
+- [ ] Back in Vercel, press **Refresh** on both domains until
+      *Invalid Configuration* becomes valid. SSL is then issued automatically.
+
+### Which name is the real one: `nahia.net` or `www.nahia.net`?
+
+As added, Vercel made `www.nahia.net` the production domain and set `nahia.net`
+to 308-redirect to it. **Flip that** — `nahia.net` is what goes on a leaflet and
+what a director types:
+
+- [ ] Vercel → Domains → `nahia.net` → **Connect to an environment** →
+      Production
+- [ ] `www.nahia.net` → **Redirect to Another Domain** → `nahia.net`
+- [ ] Whichever you choose, Supabase's **Site URL** in Phase 5 must be that same
+      one, or the auth links will bounce between hosts
 
 ---
 
@@ -100,9 +122,10 @@ switch needs no code change.
 
 ### About `tsetserleg.vercel.app`
 
-Vercel assigns every project a `.vercel.app` address and it **cannot be
-removed**. Nothing to do about it: add `nahia.net` + `www.nahia.net`, mark
-`nahia.net` as the production domain, and the old address stays as a spare.
+It *can* be removed — there is a **Remove** button on it in the Domains list.
+Don't. It is the address that works while DNS is still propagating, and it costs
+nothing to keep as a fallback. Add `nahia.net` + `www.nahia.net`, make
+`nahia.net` the production domain, and leave the old one alone.
 
 - [ ] Optional: rename the Vercel project `tsetserleg` → `nahia`, so the
       automatic address becomes `nahia.vercel.app` and no director ever glimpses
@@ -274,7 +297,7 @@ kindergarten or ten.
 ```
 Phase 0  deploy Wave 4                       (today, 10 min)
 Phase 1  click onamae's verification email    (today, 2 min)
-Phase 2  nameservers → Vercel                 (today — propagation takes hours)
+Phase 2  two DNS records at onamae            (today — minutes, not days)
 Phase 3  add the domain in Vercel             (today, then wait)
 Phase 3.5 git remote, so one disk is not the only copy
 Phase 4  Resend + forwarding                  (while DNS propagates)
