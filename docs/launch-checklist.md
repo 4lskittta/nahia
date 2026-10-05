@@ -169,29 +169,54 @@ Sending and receiving are two separate problems.
 
 ### 4b. Receiving (so `info@nahia.net` is a real address)
 
-A domain does not come with a mailbox. Resend only *sends* — for a director's
-reply to reach you, you need to add one. Both routes below are free, and both
-need their records in **Vercel → Settings → Domains → DNS**, which is why the
-nameserver switch (Phase 2) has to be finished first.
+A domain does not come with a mailbox, and Resend only *sends*. Checked in
+October 2026: **Zoho's free plan still exists but is not worth chasing** — it is
+restricted to 5 users / 1 domain / 5GB, has **no IMAP or POP** (so it cannot be
+pulled into Gmail; it becomes a second inbox), and is limited to certain regions
+and data centres, which is why it may not even be offered here.
 
-**Option A — Zoho Mail free tier (recommended).** A real mailbox: send *and*
-receive as `info@nahia.net`, with a phone app. Free for one domain.
+**The better combination — and it reuses Resend, which Phase 4a needs anyway:**
 
-- [ ] zoho.com/mail → sign up → **Add your own domain** → `nahia.net`
-- [ ] Add Zoho's ownership `TXT` record in Vercel DNS, verify
-- [ ] Add Zoho's `MX` records in Vercel DNS
-- [ ] Create the user `info@nahia.net`
-- [ ] Optional: forward it to Gmail so there is only one inbox to watch
+| Direction | Service | Cost |
+| --- | --- | --- |
+| Receiving | ImprovMX forwarding → your Gmail | free |
+| Sending | Resend SMTP via Gmail's "Send mail as" | free |
 
-**Option B — forwarding only (ImprovMX).** Add their `MX` records and
-`info@nahia.net` lands in your Gmail. Simpler, but replying *as*
-`info@nahia.net` then needs Gmail's "Send mail as" configured with SMTP
-credentials — which Option A gives you for nothing.
+The result: `info@nahia.net` arrives in the Gmail you already read, and replies
+go out *from* `info@nahia.net`. One inbox, both directions look professional,
+no nameserver change, nothing new to check.
 
-**Option C — Google Workspace,** ~$7/user/month. Only worth it later.
+#### Receiving
 
-- [ ] `info@nahia.net` receives a test message sent from your phone
-- [ ] You can *reply* from `info@nahia.net` and it arrives looking right
+- [ ] improvmx.com → add `nahia.net` → forward `info@` to your Gmail
+      (free tier: 1 domain, 25 aliases, 500 forwards/day — far beyond our needs)
+- [ ] Add ImprovMX's `MX` records in the **onamae DNS panel**, same place as
+      the Vercel records from Phase 2
+- [ ] Send a test from your phone to `info@nahia.net` and watch it land
+
+#### Sending (reply as info@nahia.net from inside Gmail)
+
+- [ ] Gmail → Settings → Accounts and Import → **Send mail as** → Add another
+      email address → `info@nahia.net`, name `Нахиа`
+- [ ] When it asks for an SMTP server, give it the **Resend** credentials from
+      Phase 4a: `smtp.resend.com`, port `465`, username `resend`,
+      password = your Resend API key
+- [ ] Confirm the verification mail (it arrives via ImprovMX)
+- [ ] Send yourself a test *from* `info@nahia.net` and check it does not land
+      in spam
+
+> **The SPF trap.** A domain may have only **one** SPF `TXT` record. ImprovMX
+> and Resend each hand you one — adding both silently breaks your email
+> deliverability. Merge them into a single record instead, e.g.
+> `v=spf1 include:spf.improvmx.com include:_spf.resend.com ~all`, using the
+> exact `include:` values each service shows you. Where Resend asks for records
+> on a `send.` subdomain, there is no conflict and you can add them as given.
+
+- [ ] One SPF record only, with both includes merged
+- [ ] `info@nahia.net` both receives *and* replies correctly
+
+Upgrade path if forwarding ever stops being enough: Google Workspace at about
+$7/user/month gives a real mailbox with no asterisks. Not now.
 
 ---
 
