@@ -74,9 +74,14 @@ Vercel's own panel notes it is expanding its IP range and that the old
 
 ### Adding them at onamae
 
-1. [ ] お名前.com Navi → **ドメイン** → **DNS** → **DNS設定/転送設定**
-2. [ ] Select `nahia.net` → 次へ
-3. [ ] **DNSレコード設定を利用する** → 設定する
+1. [ ] お名前.com Navi → **ネームサーバー/DNS** → **ドメインのDNSレコード設定**
+
+       If it asks you to choose between a *domain* DNS setting and a *server*
+       DNS setting, choose **ドメイン (domain)**. The server option is for
+       onamae's own rental hosting (レンタルサーバー), which we do not use —
+       our server is Vercel.
+2. [ ] Select `nahia.net` → **次へ進む**
+3. [ ] **DNSレコード設定を利用する** → **設定する**
 4. [ ] Add the `A` record: ホスト名 empty, TYPE `A`, VALUE `216.198.79.1`,
        TTL 3600 → **追加**
 5. [ ] Add the `CNAME`: ホスト名 `www`, TYPE `CNAME`, VALUE the
@@ -85,6 +90,9 @@ Vercel's own panel notes it is expanding its IP range and that the old
 
 Watch for a pre-existing `A` record on the apex (onamae's parking page) or an
 active **URL転送設定** — either will fight the new record. Remove them.
+
+This same screen is where the ImprovMX `MX` records and the Resend `TXT`
+records go in Phase 4. One domain, one DNS panel, everything in it.
 
 Propagation is usually minutes here, since the nameservers are not changing.
 
@@ -124,8 +132,13 @@ switch needs no code change.
 
 It *can* be removed — there is a **Remove** button on it in the Domains list.
 Don't. It is the address that works while DNS is still propagating, and it costs
-nothing to keep as a fallback. Add `nahia.net` + `www.nahia.net`, make
-`nahia.net` the production domain, and leave the old one alone.
+nothing to keep as a fallback.
+
+**Leave it connected to Production.** Several domains can serve the Production
+environment at once; they are not in competition. Do not switch it to "Redirect
+to Another Domain" either — that would throw away the working fallback. The only
+thing to change is which domain is *primary*, once `nahia.net` validates, so
+that is the name Vercel reports and the one everything else points at.
 
 - [ ] Optional: rename the Vercel project `tsetserleg` → `nahia`, so the
       automatic address becomes `nahia.vercel.app` and no director ever glimpses
