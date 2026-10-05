@@ -188,7 +188,30 @@ restricted to 5 users / 1 domain / 5GB, has **no IMAP or POP** (so it cannot be
 pulled into Gmail; it becomes a second inbox), and is limited to certain regions
 and data centres, which is why it may not even be offered here.
 
-**The better combination — and it reuses Resend, which Phase 4a needs anyway:**
+**If a small spend is acceptable, buy the mailbox — it is the simpler life.**
+Checked October 2026:
+
+| Option | Cost | Why |
+| --- | --- | --- |
+| **Zoho Mail Lite** | **~$1/user/month** (annual) | A real mailbox with IMAP/POP — the exact thing missing from their free tier. ~$12/year. **Recommended.** |
+| Google Workspace Business Starter | ~$7/user/month | The Gmail you already know, 30GB, Drive. Seven times the price for familiarity. |
+| Free route (below) | $0 | Works, but is two services plus a Gmail send-as to configure. |
+
+At ₮200,000/month from a single kindergarten, $12 a *year* for the address a
+director replies to is not a decision worth agonising over. Pay the $1 and skip
+the rest of this section — then just add Zoho's `MX` and `TXT` records in the
+onamae panel and create `info@nahia.net`.
+
+> **Keep Resend anyway for Supabase.** Even with a paid mailbox, auth email
+> (password resets, confirmations) should go out through Resend, not through
+> your mailbox provider: mailbox SMTP has daily caps meant for human mail, and
+> a bounce storm from signup emails should never damage the reputation of the
+> address directors write to. Machine mail and human mail, separate senders.
+> That means the SPF rule below still applies.
+
+---
+
+**The free combination — and it reuses Resend, which Phase 4a needs anyway:**
 
 | Direction | Service | Cost |
 | --- | --- | --- |
@@ -221,15 +244,16 @@ no nameserver change, nothing new to check.
 > **The SPF trap.** A domain may have only **one** SPF `TXT` record. ImprovMX
 > and Resend each hand you one — adding both silently breaks your email
 > deliverability. Merge them into a single record instead, e.g.
-> `v=spf1 include:spf.improvmx.com include:_spf.resend.com ~all`, using the
+> `v=spf1 include:spf.improvmx.com include:_spf.resend.com ~all` (or
+> `include:zoho.com` in place of improvmx if you took the paid route), using the
 > exact `include:` values each service shows you. Where Resend asks for records
 > on a `send.` subdomain, there is no conflict and you can add them as given.
 
 - [ ] One SPF record only, with both includes merged
 - [ ] `info@nahia.net` both receives *and* replies correctly
 
-Upgrade path if forwarding ever stops being enough: Google Workspace at about
-$7/user/month gives a real mailbox with no asterisks. Not now.
+Upgrade path if forwarding ever stops being enough: the paid table at the top
+of this section.
 
 ---
 
