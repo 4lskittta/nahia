@@ -54,12 +54,25 @@ state until you do Phase 2. Nothing is broken.
 
 ## Phase 2 — Point nahia.net at Vercel
 
-**Decision: keep DNS at onamae.** The earlier draft of this runbook said to hand
-the nameservers to Vercel. Once the domain was added in Vercel, the dashboard
-showed the two records to add at the registrar instead — and that route is
-better here: no 24–48 hour nameserver propagation before the email setup in
-Phase 4 can even start. One rule either way: **all DNS records live in one
-place**, and that place is now onamae.
+**Decision: keep DNS at onamae.** An earlier draft of this runbook said to hand
+the nameservers to Vercel; that was wrong for this domain and cost a day.
+
+Vercel only *hosts* a DNS zone for domains registered through Vercel. This one
+is registered at onamae (`Registrar: Third Party`), so pointing the nameservers
+at `ns1/ns2.vercel-dns.com` delegates the domain to a server that has no records
+for it — every lookup returns SERVFAIL, including the nameserver lookup itself.
+`npx vercel domains inspect nahia.net` shows this as ✘ against both nameservers
+with an empty "Intended Nameservers".
+
+**If that state is ever reached again:** onamae → ネームサーバー/DNS →
+**ネームサーバー設定** → select the domain → **お名前.comのネームサーバーを使う**
+(the `01.dnsv.jp`–`05.dnsv.jp` set). The records in ドメインDNS設定 are untouched
+and resume working once the delegation returns.
+
+A nameserver change happens at the `.net` registry and takes hours — up to 24 —
+unlike a record edit, which is minutes. It is the slowest step here, so get it
+right once. One rule either way: **all DNS records live in one place**, and that
+place is onamae.
 
 ### The records (copy the values from YOUR Vercel dashboard)
 
@@ -109,6 +122,9 @@ records go in Phase 4. One domain, one DNS panel, everything in it.
 
 Propagation is usually minutes here, since the nameservers are not changing.
 
+- [ ] Confirm the nameservers really are onamae's, not Vercel's:
+      `npx vercel domains inspect nahia.net`, or check the public record at
+      `https://rdap.verisign.com/net/v1/domain/nahia.net`
 - [ ] Back in Vercel, press **Refresh** on both domains until
       *Invalid Configuration* becomes valid. SSL is then issued automatically.
 
