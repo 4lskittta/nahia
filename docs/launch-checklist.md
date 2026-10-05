@@ -25,7 +25,8 @@ A domain is only a *name*. Nothing extra to install, rent or maintain.
 ## Phase 0 — Deploy Wave 4 (migration 0015 is already run)
 
 This repo has **no git remote**, so `git push` does nothing. Deploys go through
-the Vercel CLI.
+the Vercel CLI, and `vercel login` is an interactive browser flow — it has to be
+run by hand once, after which the session persists on disk.
 
 - [ ] `npx vercel login` (the stored token has expired)
 - [ ] `npx vercel --prod`
@@ -97,6 +98,34 @@ switch needs no code change.
 
 ---
 
+### About `tsetserleg.vercel.app`
+
+Vercel assigns every project a `.vercel.app` address and it **cannot be
+removed**. Nothing to do about it: add `nahia.net` + `www.nahia.net`, mark
+`nahia.net` as the production domain, and the old address stays as a spare.
+
+- [ ] Optional: rename the Vercel project `tsetserleg` → `nahia`, so the
+      automatic address becomes `nahia.vercel.app` and no director ever glimpses
+      the old brand. Run `npx vercel link` afterwards if the CLI complains.
+
+---
+
+## Phase 3.5 — Get the code off this one disk
+
+Right now the only copy of this project is one folder on one WSL disk: 15
+migrations, the whole app, the decision log. A remote is a backup first and a
+deploy pipeline second.
+
+- [ ] `sudo apt install gh && gh auth login` (interactive, browser)
+- [ ] Create the repo and push — **private**, because `.env.local` patterns and
+      the pitch material live here
+- [ ] Connect the repo in Vercel → auto-deploy on push, no more CLI
+
+Never paste a token or password into a chat message; authenticate the tool on
+the machine instead and let it hold the secret.
+
+---
+
 ## Phase 4 — Email, which is the real blocker
 
 Supabase's built-in email sender is documented as **for testing only** and is
@@ -117,16 +146,29 @@ Sending and receiving are two separate problems.
 
 ### 4b. Receiving (so `info@nahia.net` is a real address)
 
-Resend only sends. For the landing page's contact address to actually reach you,
-pick one:
+A domain does not come with a mailbox. Resend only *sends* — for a director's
+reply to reach you, you need to add one. Both routes below are free, and both
+need their records in **Vercel → Settings → Domains → DNS**, which is why the
+nameserver switch (Phase 2) has to be finished first.
 
-- **Free forwarding** (recommended to start) — ImprovMX or similar: add their
-  `MX` records in Vercel DNS, and `info@nahia.net` forwards into your Gmail. You
-  keep using Gmail; the director only ever sees `info@nahia.net`.
-- **Zoho Mail free tier** — a real mailbox, free for one domain.
-- **Google Workspace** — ~$7/user/month. Only worth it later.
+**Option A — Zoho Mail free tier (recommended).** A real mailbox: send *and*
+receive as `info@nahia.net`, with a phone app. Free for one domain.
+
+- [ ] zoho.com/mail → sign up → **Add your own domain** → `nahia.net`
+- [ ] Add Zoho's ownership `TXT` record in Vercel DNS, verify
+- [ ] Add Zoho's `MX` records in Vercel DNS
+- [ ] Create the user `info@nahia.net`
+- [ ] Optional: forward it to Gmail so there is only one inbox to watch
+
+**Option B — forwarding only (ImprovMX).** Add their `MX` records and
+`info@nahia.net` lands in your Gmail. Simpler, but replying *as*
+`info@nahia.net` then needs Gmail's "Send mail as" configured with SMTP
+credentials — which Option A gives you for nothing.
+
+**Option C — Google Workspace,** ~$7/user/month. Only worth it later.
 
 - [ ] `info@nahia.net` receives a test message sent from your phone
+- [ ] You can *reply* from `info@nahia.net` and it arrives looking right
 
 ---
 
@@ -234,6 +276,7 @@ Phase 0  deploy Wave 4                       (today, 10 min)
 Phase 1  click onamae's verification email    (today, 2 min)
 Phase 2  nameservers → Vercel                 (today — propagation takes hours)
 Phase 3  add the domain in Vercel             (today, then wait)
+Phase 3.5 git remote, so one disk is not the only copy
 Phase 4  Resend + forwarding                  (while DNS propagates)
 Phase 5  Supabase URLs, SMTP, templates, ON   (after the domain is live)
 Phase 6  swap the contact address             (after the mailbox works)
