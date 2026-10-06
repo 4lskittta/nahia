@@ -44,8 +44,14 @@ Whatever a service tells you to add, it maps onto onamae's columns like this:
 
 1. Go to **resend.com** and sign up (free; 3,000 emails/month, 100/day).
 2. Left menu → **Domains** → **Add Domain** → type `nahia.net` → create.
-3. Resend now shows a table of DNS records — usually three: a `TXT` for DKIM, a
-   `TXT` for SPF, and sometimes an `MX` on a `send` subdomain.
+3. Resend now shows a table of DNS records. Since Resend moved off Amazon SES
+   in August 2026 this is **two `CNAME`s pointing at `forge.rmta.net`** plus a
+   DKIM `TXT`, rather than the SPF/MX pair older guides describe.
+
+   > **`rsend` is not a typo.** Resend really does name one host `rsend`, not
+   > `resend` — verified: `rsend-apne1.forge.rmta.net` exists,
+   > `resend-apne1.forge.rmta.net` does not. Copy their values literally, even
+   > where they look misspelled.
 4. Add each one in the onamae panel using the mapping table above. Copy the
    values with Resend's copy button; DKIM values are very long and a single
    missing character fails verification.
@@ -56,8 +62,42 @@ Whatever a service tells you to add, it maps onto onamae's columns like this:
 7. **Copy the key now and paste it somewhere safe.** Resend shows it exactly
    once. It starts with `re_`.
 
-> If verification is still failing after 30 minutes, check the record you added
-> against Resend's by eye — a trailing space from pasting is the usual cause.
+Resend says verification can take up to 4 hours; "pending" on its own means
+nothing is wrong. Check whether the records are actually published before
+touching anything:
+
+```bash
+for q in "rsend.nahia.net&type=CNAME" "send.nahia.net&type=CNAME" \
+         "resend._domainkey.nahia.net&type=TXT"; do
+  curl -s "https://dns.google/resolve?name=$q" | python3 -m json.tool | head -20
+done
+```
+
+`"Status": 0` with an answer means the record is live and the delay is Resend's
+side. If verification still fails hours later, compare the value you entered
+with theirs character by character — a trailing space from pasting is the usual
+cause.
+
+> **Never paste an API key into a chat, an issue, or a commit.** If one has been
+> exposed, delete it in Resend and create a replacement — it takes seconds, and
+> a leaked sending key means someone else can send mail as your domain.
+
+---
+
+### ⚠️ If Resend gave you an MX record on the root
+
+Resend's **inbound** (receiving) feature adds an `MX` on the bare domain, like
+`inbound-smtp.ap-northeast-1.amazonaws.com`. That record decides where *all*
+mail to `@nahia.net` is delivered.
+
+It is harmless while nothing else handles your mail, but it **collides with the
+mailbox in Part 2** — Zoho's `MX` records go on the same bare domain, and mail
+cannot sensibly be delivered to two different providers.
+
+- [ ] When you set up the mailbox, **delete Resend's root `MX`** and put the
+      mailbox provider's `MX` records there instead
+- [ ] Unless you are actually using Resend to *receive* mail programmatically
+      (we are not), you can delete it now
 
 ---
 
@@ -84,10 +124,14 @@ Whatever a service tells you to add, it maps onto onamae's columns like this:
 
 ## Part 3 — The SPF record (read this one carefully)
 
-**A domain may have exactly one SPF record.** Resend gives you one. Zoho gives
-you one. If you add both as separate `TXT` records on the empty hostname, mail
-providers see a conflict and start sending your mail to spam — with no error
-message anywhere.
+**A domain may have exactly one SPF record.** If two services each give you one
+and you add both as separate `TXT` records on the empty hostname, mail providers
+see a conflict and start sending your mail to spam — with no error anywhere.
+
+Resend's current CNAME-based setup may not ask for a root SPF at all (ours did
+not — `nahia.net` has no `TXT` record). If that stays true, the root SPF only
+needs the mailbox provider's include and there is nothing to merge. Check before
+assuming either way.
 
 So: add **one** `TXT` record on the empty hostname that contains **both**
 includes. It looks like this:
