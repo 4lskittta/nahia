@@ -191,6 +191,35 @@ the machine instead and let it hold the secret.
 
 ---
 
+## ✅ Phases 0–3 complete (6 October 2026)
+
+`https://nahia.net` is live and serving the app, verified end to end:
+
+| Check | Value |
+| --- | --- |
+| `nahia.net` A | `216.198.79.1` |
+| `www.nahia.net` CNAME | `2e7f43c86512fc3f.vercel-dns-017.com` |
+| Canonical | `nahia.net`; `www` returns `308 → https://nahia.net/` |
+| SSL | Let's Encrypt, `CN=nahia.net`, expires 4 Jan 2027 (auto-renews) |
+| Routes | `/`, `/login`, `/reset`, `/onboarding`, manifest all `200` |
+
+Nameservers ended at onamae's `01–04.dnsv.jp` with the A and CNAME records in
+ドメインDNS設定. Wave 4 is deployed to production.
+
+**Useful one-liner when DNS looks wrong** — it distinguishes the two failures
+that look identical in a dashboard:
+
+```bash
+curl -s "https://dns.google/resolve?name=nahia.net&type=A" | python3 -m json.tool
+```
+
+`Status: 0` = answered. `Status: 3` (NXDOMAIN) = the zone exists but the record
+does not. `Status: 2` (SERVFAIL) = **no nameserver is answering for the zone at
+all** — a delegation problem, not a record problem. The registry view is at
+`https://rdap.verisign.com/net/v1/domain/nahia.net`.
+
+---
+
 ## Phase 4 — Email, which is the real blocker
 
 Supabase's built-in email sender is documented as **for testing only** and is
