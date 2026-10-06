@@ -182,6 +182,11 @@ migrations, the whole app, the decision log. A remote is a backup first and a
 deploy pipeline second.
 
 - [ ] `sudo apt install gh && gh auth login` (interactive, browser)
+- [ ] Vercel needs the **GitHub App installed**, not merely authorized. If
+      Vercel appears only under GitHub → Settings → Applications →
+      *Authorized GitHub Apps*, that is the OAuth login and is not enough.
+      Install it from the Vercel project: Settings → Git → Connect Git
+      Repository, which runs the install flow and grants access to the repo.
 - [ ] Create the repo and push — **private**, because `.env.local` patterns and
       the pitch material live here
 - [ ] Connect the repo in Vercel → auto-deploy on push, no more CLI

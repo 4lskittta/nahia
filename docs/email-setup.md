@@ -99,6 +99,12 @@ cannot sensibly be delivered to two different providers.
 - [ ] Unless you are actually using Resend to *receive* mail programmatically
       (we are not), you can delete it now
 
+> **Turning the feature off in Resend does not remove the record.** DNS records
+> live at onamae and only you can delete them: ドメインDNS設定 → the 登録済 list
+> → tick 削除 on the `MX` row → 確認画面へ進む → 設定する. Allow up to the
+> record's TTL (3600s = 1 hour) for it to disappear publicly. Verify with:
+> `curl -s "https://dns.google/resolve?name=nahia.net&type=MX"`
+
 ---
 
 ## Part 2 — Zoho Mail (so `info@nahia.net` is a real mailbox)
