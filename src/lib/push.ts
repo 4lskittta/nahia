@@ -16,7 +16,7 @@ function ensureConfigured() {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
   if (!pub || !priv) return true; // push not configured — no-op
-  webpush.setVapidDetails("mailto:4lskitta@gmail.com", pub, priv);
+  webpush.setVapidDetails("mailto:info@nahia.net", pub, priv);
   configured = true;
   return false;
 }

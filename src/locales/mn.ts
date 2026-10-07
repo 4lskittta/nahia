@@ -486,7 +486,7 @@ export const mn = {
     pricingIncludes: "Бүх боломж, хязгааргүй багш, эцэг эх, хүүхэд",
     contactTitle: "Холбоо барих",
     contactBody: "Танилцуулга авах эсвэл захирлын код хүсэх бол бидэнд бичээрэй:",
-    contactEmail: "4lskitta@gmail.com",
+    contactEmail: "info@nahia.net",
     footer: "Нахиа — Монголын цэцэрлэгүүдэд зориулав",
   },
 } as const;
