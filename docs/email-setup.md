@@ -110,6 +110,15 @@ not let you skip ahead.
 > **MX hostnames depend on your data centre.** `mx.zoho.com` is the US set;
 > `.eu`, `.in`, `.jp` and others exist. **Always copy the values Zoho's own page
 > shows you** — the ones written below are only an example of the shape.
+>
+> **This domain is on the Japan data centre**, so its records end in `.zoho.jp`
+> (`mx.zoho.jp`, `mx2.zoho.jp`, `mx3.zoho.jp`, and an SPF include to match).
+> You can tell from the verification record: ours reads
+> `zoho-verification=zb17036087.zmverify.zoho.jp`. Check yours with:
+>
+> ```bash
+> curl -s "https://dns.google/resolve?name=nahia.net&type=TXT"
+> ```
 
 ### 2a. Prove you own the domain
 
@@ -132,8 +141,16 @@ curl -s "https://dns.google/resolve?name=nahia.net&type=TXT" | python3 -m json.t
        leaflet)
 
 > **Created it under the wrong name?** Zoho has no rename. Admin Console →
-> Users → the user → Mail Settings → **Email Alias** → add `info@nahia.net`,
-> then set that alias as the **primary / default mailbox address**. Aliases are
+> Users → click the user → **Mailbox Settings** (left pane) → **Email Alias** →
+> **Add** → `info@nahia.net`, then set that alias as the **primary / default
+> mailbox address**.
+>
+> If the button errors with *"This operation has been restricted"*, that is an
+> anti-abuse limit on brand-new Zoho accounts, not a mistake on your side: mail
+> `support-as@zohocorp.com` naming the address you want, answered in 24–48h.
+> A free workaround meanwhile: Admin Console → **Groups** → create
+> `info@nahia.net` as a group with yourself as the only member. Groups consume
+> no user licence and deliver to your inbox. Aliases are
 > free (30 per user). Keep the old address as an alias rather than deleting it:
 > it still catches anything already sent there, and deleted addresses can enter
 > a reserved state. Afterwards check Settings → Mail Accounts so the default
