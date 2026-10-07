@@ -131,6 +131,17 @@ curl -s "https://dns.google/resolve?name=nahia.net&type=TXT" | python3 -m json.t
        (not a personal name: it outlives any one person and reads better on a
        leaflet)
 
+> **Created it under the wrong name?** Zoho has no rename. Admin Console →
+> Users → the user → Mail Settings → **Email Alias** → add `info@nahia.net`,
+> then set that alias as the **primary / default mailbox address**. Aliases are
+> free (30 per user). Keep the old address as an alias rather than deleting it:
+> it still catches anything already sent there, and deleted addresses can enter
+> a reserved state. Afterwards check Settings → Mail Accounts so the default
+> *From* address is `info@nahia.net`.
+>
+> None of this affects DNS — verification, MX, SPF and DKIM belong to the
+> domain, not to the mailbox name.
+
 ### 2c. Point mail at Zoho — the MX records
 
 6. [ ] Add each `MX` Zoho lists. ホスト名 **empty** every time, TYPE `MX`,
