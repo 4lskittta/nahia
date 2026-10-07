@@ -225,6 +225,14 @@ all** — a delegation problem, not a record problem. The registry view is at
 
 ---
 
+## ✅ Phase 3.5 complete (7 October 2026)
+
+- Private repo: **https://github.com/4lskittta/nahia**
+- Connected to the Vercel project, so **pushing to `main` now deploys**. The
+  CLI is no longer needed for routine releases.
+
+---
+
 ## Phase 4 — Email, which is the real blocker
 
 Supabase's built-in email sender is documented as **for testing only** and is
