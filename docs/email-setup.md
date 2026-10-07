@@ -99,32 +99,90 @@ cannot sensibly be delivered to two different providers.
 - [ ] Unless you are actually using Resend to *receive* mail programmatically
       (we are not), you can delete it now
 
-> **Turning the feature off in Resend does not remove the record.** DNS records
-> live at onamae and only you can delete them: ドメインDNS設定 → the 登録済 list
-> → tick 削除 on the `MX` row → 確認画面へ進む → 設定する. Allow up to the
-> record's TTL (3600s = 1 hour) for it to disappear publicly. Verify with:
-> `curl -s "https://dns.google/resolve?name=nahia.net&type=MX"`
-
 ---
 
 ## Part 2 — Zoho Mail (so `info@nahia.net` is a real mailbox)
 
-1. Go to **zoho.com/mail** → pricing → choose **Mail Lite** (~$1/user/month,
-   billed annually). Pick 1 user. Pick the data centre nearest you.
-2. During signup choose **"Sign up with a domain I already own"** and enter
-   `nahia.net`.
-3. Zoho asks you to prove you own the domain — it gives a `TXT` (sometimes a
-   `CNAME`). Add it in the onamae panel, then click **Verify** in Zoho.
-4. Zoho then shows **MX records** — usually three, like `mx.zoho.com`,
-   `mx2.zoho.com`, `mx3.zoho.com`, with priorities `10`, `20`, `50`.
-   Add each as an `MX` record in onamae: ホスト名 **empty**, TYPE `MX`,
-   VALUE the server name, **優先** the priority number.
-5. Zoho will also give you a DKIM `TXT` record. Add that too.
-6. In Zoho's admin, create the user **`info@nahia.net`**.
-7. Install the **Zoho Mail** app on your phone and sign in, OR set Zoho to
-   forward a copy to your Gmail so there is only one inbox to watch.
-8. Send a test message from your phone to `info@nahia.net` and confirm it
-   arrives. Then reply to it and confirm the reply arrives looking right.
+Done in the **Zoho Mail Admin Console** (`mailadmin.zoho.com`), with the onamae
+DNS screen open in another tab. Zoho walks you through these in order and will
+not let you skip ahead.
+
+> **MX hostnames depend on your data centre.** `mx.zoho.com` is the US set;
+> `.eu`, `.in`, `.jp` and others exist. **Always copy the values Zoho's own page
+> shows you** — the ones written below are only an example of the shape.
+
+### 2a. Prove you own the domain
+
+1. [ ] Admin Console → **Domains** → `nahia.net` → **Verify**
+2. [ ] Zoho shows a `TXT` value like `zoho-verification=zb14295427.zmverify.zoho.com`
+3. [ ] At onamae: ホスト名 **empty**, TYPE `TXT`, TTL `3600`, VALUE the whole
+       `zoho-verification=...` string → 追加 → 確認画面へ進む → 設定する
+4. [ ] Wait a few minutes, then click **Verify** in Zoho
+
+Check it yourself before clicking Verify:
+
+```bash
+curl -s "https://dns.google/resolve?name=nahia.net&type=TXT" | python3 -m json.tool
+```
+
+### 2b. Create the mailbox
+
+5. [ ] Zoho asks for the first account — create **`info@nahia.net`**
+       (not a personal name: it outlives any one person and reads better on a
+       leaflet)
+
+### 2c. Point mail at Zoho — the MX records
+
+6. [ ] Add each `MX` Zoho lists. ホスト名 **empty** every time, TYPE `MX`,
+       TTL `3600`, VALUE the server name, **優先** the priority number:
+
+       | ホスト名 | TYPE | VALUE (example) | 優先 |
+       | --- | --- | --- | --- |
+       | *(empty)* | `MX` | `mx.zoho.com` | `10` |
+       | *(empty)* | `MX` | `mx2.zoho.com` | `20` |
+       | *(empty)* | `MX` | `mx3.zoho.com` | `50` |
+
+7. [ ] 確認画面へ進む → 設定する, then verify:
+       `curl -s "https://dns.google/resolve?name=nahia.net&type=MX"`
+
+Lower 優先 is tried first; all three are the same mail system, so order only
+matters for failover.
+
+### 2d. SPF — and why Resend does not belong in it
+
+8. [ ] Add **one** `TXT` on the empty hostname, exactly as Zoho gives it:
+
+       ```
+       v=spf1 include:zoho.com ~all
+       ```
+
+> **Do not add a Resend include here.** SPF is checked against the envelope
+> sender, and Resend's current setup sends with its own `send.nahia.net`
+> records — which is why it never asked for a root SPF. The root SPF belongs to
+> Zoho alone. Only merge includes if a service explicitly asks for a record on
+> the *bare* domain. Adding an `include:` that does not exist breaks SPF for
+> everything.
+
+### 2e. DKIM — so your mail is not treated as forged
+
+9. [ ] Admin Console → **Email Configuration → DKIM** → select the domain →
+       **Add** → selector `zmail` → Zoho generates a long key
+10. [ ] At onamae: ホスト名 `zmail._domainkey`, TYPE `TXT`, TTL `3600`,
+        VALUE the whole `v=DKIM1; k=rsa; p=...` string → save
+11. [ ] Back in Zoho, click **Verify**
+
+### 2f. Finish
+
+12. [ ] Admin Console → **Verify All Records** — everything should go green
+13. [ ] Optional but recommended: Zoho → Settings → **Email Forwarding** → send
+        a copy to your Gmail, so there is only one inbox to watch
+14. [ ] Install the **Zoho Mail** app on your phone
+15. [ ] Send a test from your phone to `info@nahia.net` → it arrives
+16. [ ] **Reply** to it from `info@nahia.net` → the reply arrives and is not in
+        spam
+
+When step 16 passes, the mailbox is real and the app's contact address can be
+switched from the personal gmail.
 
 ---
 
@@ -171,7 +229,7 @@ Dashboard → your project → **Authentication**.
 | Field | Value |
 | --- | --- |
 | Site URL | `https://nahia.net` |
-| Redirect URLs | `https://nahia.net/auth/callback` |
+| Redirect URLs | `  ` |
 | | `https://www.nahia.net/auth/callback` |
 | | `http://localhost:3000/auth/callback` |
 
