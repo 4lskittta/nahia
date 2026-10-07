@@ -316,3 +316,48 @@ On a real Android phone, on mobile data (not your home wifi):
 
 When all of those pass, tell me and I will swap the two `4lskitta@gmail.com`
 strings in the app for `info@nahia.net` and redeploy.
+
+---
+
+## Reference: what every DNS record on nahia.net is for
+
+| Record | Role |
+| --- | --- |
+| `NS` × 4 → `01–04.dnsv.jp` | Delegation — onamae's servers are the authority for this domain, which is why edits in their panel take effect |
+| `A` → `216.198.79.1` | The website: resolves the bare domain to Vercel |
+| `CNAME www` → `*.vercel-dns-017.com` | `www` alias; Vercel 308-redirects it to the bare domain |
+| `CNAME rsend`, `CNAME send` → `*.forge.rmta.net` | Resend's sending infrastructure. Also why Resend needs no root SPF — it sends under `send.nahia.net`, which carries its own |
+| `TXT resend._domainkey` | Resend's DKIM public key — signs password-reset mail so it is not treated as forged |
+| `MX` × 3 → `mx{,2,3}.zoho.jp` (10/20/50) | Where mail **to** `@nahia.net` is delivered. Numbers are failover order, not preference |
+| `TXT v=spf1 include:zohomail.jp ~all` | SPF — the public list of who may send as this domain. `~all` marks everything else suspicious |
+| `TXT zmail._domainkey` | Zoho's DKIM public key — signs the mail a human writes |
+| `TXT zoho-verification=…` | One-time proof of ownership. Keep it; Zoho re-checks occasionally |
+
+**The shape of it:** two independent senders, each proving itself separately, and
+one receiver.
+
+| | Sender | Proves itself with |
+| --- | --- | --- |
+| Password resets | Resend | `send.nahia.net` SPF + `resend._domainkey` |
+| Human replies | Zoho | root SPF + `zmail._domainkey` |
+| Receiving | Zoho only | the `MX` records |
+
+`zmail` and `resend` are **selectors** — they let several senders publish keys
+under one domain without colliding.
+
+### Still missing: DMARC
+
+A `_dmarc` `TXT` record tells receivers what to do when SPF/DKIM fail, and
+collects reports on anyone spoofing the domain. Add it **after** SPF and DKIM
+both verify green — starting with `v=DMARC1; p=none; rua=mailto:info@nahia.net`,
+which only reports and blocks nothing. Worth doing before the pilot.
+
+### Checking any of it
+
+```bash
+for t in A MX TXT; do curl -s "https://dns.google/resolve?name=nahia.net&type=$t"; done
+```
+
+An `include:` that points at a domain with no SPF record silently breaks SPF, so
+verify the target too:
+`curl -s "https://dns.google/resolve?name=zohomail.jp&type=TXT"`
