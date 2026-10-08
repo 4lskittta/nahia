@@ -18,15 +18,34 @@ function fresh(key = KEY) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+const svc = fresh(SERVICE);
+
+/**
+ * Create the demo user with the service role, already confirmed, then sign in.
+ *
+ * Plain signUp() returns no session once "Confirm email" is switched on in
+ * production — which it should be — so every later call ran unauthenticated and
+ * the script failed with a confusing null. Creating the user server-side makes
+ * the demo work either way, and nobody has to toggle an auth setting to run it.
+ */
 async function signUp(label) {
   const client = fresh();
   const email = `demo-${label}-${stamp}@test.dev`;
-  const { data, error } = await client.auth.signUp({ email, password: PASS });
-  if (error) throw new Error(`${label}: ${error.message}`);
-  return { client, uid: data.user.id, email };
-}
+  const { data: created, error: createErr } = await svc.auth.admin.createUser({
+    email,
+    password: PASS,
+    email_confirm: true,
+  });
+  if (createErr) throw new Error(`${label} create: ${createErr.message}`);
 
-const svc = fresh(SERVICE);
+  const { error: signInErr } = await client.auth.signInWithPassword({
+    email,
+    password: PASS,
+  });
+  if (signInErr) throw new Error(`${label} sign-in: ${signInErr.message}`);
+
+  return { client, uid: created.user.id, email };
+}
 const code = `DEMO${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 await svc.from("director_invites").insert({ code, note: "demo setup" });
 
@@ -36,7 +55,15 @@ await admin.client.rpc("create_kindergarten", {
   p_name: "Нарлаг цэцэрлэг",
   p_admin_name: "Оюунчимэг",
 });
-const { data: prof } = await admin.client.from("profiles").select("kindergarten_id").single();
+const { data: prof, error: profErr } = await admin.client
+  .from("profiles")
+  .select("kindergarten_id")
+  .maybeSingle();
+if (profErr || !prof) {
+  throw new Error(
+    `create_kindergarten did not produce a profile${profErr ? `: ${profErr.message}` : ""}`,
+  );
+}
 const kg = prof.kindergarten_id;
 
 const { data: c1 } = await admin.client.from("classes").insert({ name: "Балчир бүлэг", kindergarten_id: kg }).select().single();

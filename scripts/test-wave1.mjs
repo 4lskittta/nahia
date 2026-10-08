@@ -30,15 +30,25 @@ function fresh(key = KEY) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+// Create the user with the service role, already confirmed, then sign in.
+// Plain signUp() returns no session once "Confirm email" is on in production,
+// which it should be — so these suites would only run with auth weakened.
 async function signUp(label) {
   const client = fresh();
-  const { data, error } = await client.auth.signUp({
-    email: `w1-${label}-${stamp}@test.dev`,
+  const email = `w1-${label}-${stamp}@test.dev`;
+  const admin = fresh(SERVICE);
+  const { data: created, error: createErr } = await admin.auth.admin.createUser({
+    email,
+    password: "password123",
+    email_confirm: true,
+  });
+  if (createErr) throw new Error(`signUp ${label}: ${createErr.message}`);
+  const { error: signInErr } = await client.auth.signInWithPassword({
+    email,
     password: "password123",
   });
-  if (error) throw new Error(`signUp ${label}: ${error.message}`);
-  if (!data.session) throw new Error("Disable 'Confirm email' in Supabase Auth.");
-  return { client, uid: data.user.id };
+  if (signInErr) throw new Error(`signIn ${label}: ${signInErr.message}`);
+  return { client, uid: created.user.id };
 }
 async function mintDirectorCode() {
   const code = `W${Math.random().toString(36).slice(2, 9).toUpperCase()}`;

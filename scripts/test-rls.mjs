@@ -53,25 +53,30 @@ function check(name, cond) {
 }
 
 /** Fresh isolated client (each "user" keeps its own in-memory session). */
-function freshClient() {
-  return createClient(URL, KEY, {
+function freshClient(key = KEY) {
+  return createClient(URL, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 
+// Created with the service role and already confirmed, then signed in. Plain
+// signUp() returns no session once "Confirm email" is on in production, which
+// it should be — this suite must not require auth to be weakened to run.
 async function signUpUser(label) {
   const client = freshClient();
   const email = `rls-${label}-${stamp}@test.dev`;
-  const { data, error } = await client.auth.signUp({
+  const admin = freshClient(SERVICE);
+  const { error: createErr } = await admin.auth.admin.createUser({
+    email,
+    password: "password123",
+    email_confirm: true,
+  });
+  if (createErr) throw new Error(`signUp ${label}: ${createErr.message}`);
+  const { error: signInErr } = await client.auth.signInWithPassword({
     email,
     password: "password123",
   });
-  if (error) throw new Error(`signUp ${label}: ${error.message}`);
-  if (!data.session) {
-    throw new Error(
-      "No session after signUp — disable 'Confirm email' in Supabase Auth settings.",
-    );
-  }
+  if (signInErr) throw new Error(`signIn ${label}: ${signInErr.message}`);
   return client;
 }
 
