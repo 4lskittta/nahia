@@ -46,9 +46,17 @@ export default async function AttendanceReport({
   const { from, toExclusive, prev, next } = monthRange(month);
 
   const supabase = await createClient();
-  // Admin RLS covers the whole kindergarten, so these three reads are enough.
-  const [{ data: classes }, { data: children }, { data: records }] =
-    await Promise.all([
+  // Admin RLS covers the whole kindergarten for all of these. Messages are
+  // deliberately absent: messages_select is participant-only, so not even the
+  // director can read a teacher↔parent conversation — by design.
+  const [
+    { data: classes },
+    { data: children },
+    { data: records },
+    { data: activities },
+    { data: announcements },
+    { data: links },
+  ] = await Promise.all([
       supabase.from("classes").select("id, name").order("name"),
       // No active filter here on purpose: a child who left in March still
       // belongs in March's report. They are dropped below if they have no
@@ -62,6 +70,17 @@ export default async function AttendanceReport({
         .select("child_id, status")
         .gte("date", from)
         .lt("date", toExclusive),
+      supabase
+        .from("activities")
+        .select("id, photo_paths, batch_id")
+        .gte("created_at", from)
+        .lt("created_at", toExclusive),
+      supabase
+        .from("announcements")
+        .select("id")
+        .gte("created_at", from)
+        .lt("created_at", toExclusive),
+      supabase.from("parent_child_links").select("child_id"),
     ]);
 
   const classList = (classes ?? []) as { id: string; name: string }[];
@@ -117,6 +136,29 @@ export default async function AttendanceReport({
 
   const grandMarked = rows.length;
 
+  // ---- Monthly summary: what the director actually shows upward ----
+  const presentTotal = rows.filter((r) => r.status === "present").length;
+  const attendanceRate =
+    grandMarked > 0 ? Math.round((presentTotal / grandMarked) * 100) : null;
+
+  // One teacher post fans out to a row per child, so count batches, not rows.
+  const activityRows = (activities ?? []) as {
+    id: string;
+    photo_paths: string[] | null;
+    batch_id: string;
+  }[];
+  const postCount = new Set(activityRows.map((a) => a.batch_id)).size;
+  const photoCount = new Set(
+    activityRows.flatMap((a) => a.photo_paths ?? []),
+  ).size;
+  const announcementCount = ((announcements ?? []) as { id: string }[]).length;
+
+  const linkedChildIds = new Set(
+    ((links ?? []) as { child_id: string }[]).map((l) => l.child_id),
+  );
+  const activeKids = childList.filter((c) => c.active);
+  const joinedCount = activeKids.filter((c) => linkedChildIds.has(c.id)).length;
+
   // CSV mirrors what is on screen, one row per child.
   const csv = [
     [t.entities.class, t.report.child, t.report.present, t.report.absent, t.report.rate]
@@ -169,6 +211,34 @@ export default async function AttendanceReport({
           <EmptyState emoji="📋" text={t.report.empty} />
         ) : (
           <>
+            {/* The month in five numbers — the renewal argument. */}
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-stone-500">
+                {t.report.summary}
+              </h2>
+              <div className="grid grid-cols-2 gap-2">
+                <SummaryTile
+                  value={attendanceRate === null ? "—" : `${attendanceRate}%`}
+                  label={t.report.attendanceRate}
+                />
+                <SummaryTile
+                  value={`${joinedCount}/${activeKids.length}`}
+                  label={t.report.parentsJoined}
+                />
+                <SummaryTile value={postCount} label={t.report.activities} />
+                <SummaryTile value={photoCount} label={t.report.photos} />
+              </div>
+              {announcementCount > 0 && (
+                <SummaryTile
+                  value={announcementCount}
+                  label={t.report.announcements}
+                />
+              )}
+              <p className="no-print text-xs text-stone-400">
+                {t.report.privacyNote}
+              </p>
+            </section>
+
             <ReportActions csv={csv} filename={`irts-${month}.csv`} />
 
             {sections
@@ -232,6 +302,23 @@ export default async function AttendanceReport({
           </>
         )}
       </main>
+    </div>
+  );
+}
+
+function SummaryTile({
+  value,
+  label,
+}: {
+  value: string | number;
+  label: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white px-3 py-3 text-center shadow-sm">
+      <div className="text-xl font-bold leading-none text-brand-600">
+        {value}
+      </div>
+      <div className="mt-1 text-xs font-medium text-stone-500">{label}</div>
     </div>
   );
 }

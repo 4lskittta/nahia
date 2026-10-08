@@ -508,3 +508,36 @@ paying children added, plus teacher pay by headcount.
 **Deploy order:** run migration 0016 BEFORE merging to `main` — `main`
 auto-deploys, and the teacher room, admin dashboard and report all select
 `children.active` on load.
+
+### Wave 5b — pricing, rollover, legal, digest, backups (same branch)
+
+- **Pricing is now by size** (owner's call to set it by child count): Бага ≤40
+  ₮120,000 · Дунд 41–100 ₮240,000 · Том 101+ ₮420,000, plus annual prepay at 10
+  months for 12. A 30-child kindergarten can now say yes, and a 200-child one is
+  no longer getting a volume discount by accident.
+- **Class rollover (`/admin/rollover`).** Every September 90 children move up a
+  class; that was 90 manual edits. One action per class moves all its *active*
+  children to a chosen class, or graduates them — graduating **archives** rather
+  than deletes, so years of attendance stay in the reports. No migration: it
+  reuses `children.active` from 0016.
+- **Privacy policy + terms (`/privacy`, `/terms`).** We store photographs of
+  children and sell to institutions; "we don't have one" is a bad answer in a
+  director's office. Reachable without an account, linked in the landing footer,
+  and the text lives in `mn.ts` like every other string. **Not reviewed by a
+  lawyer** — it is an honest description of what the system actually does, and
+  should be checked before it is relied on commercially.
+- **Monthly summary on `/admin/reports`** — attendance %, parent activation,
+  teacher posts, photos, announcements. Posts are counted by `batch_id`, not by
+  row, because one teacher post fans out to a row per child.
+  - **Messages are deliberately absent.** `messages_select` is participant-only,
+    so not even the director can read a teacher↔parent conversation. Rather than
+    hide the gap, the page states it — a limitation that is really a promise.
+- **Backups (`npm run backup`, `docs/backup.md`).** Every table to JSON plus a
+  storage inventory (`--photos` downloads the images), written to a git-ignored
+  `backups/` folder because it contains children's names and photographs. The
+  table order in the script is the restore order, so foreign keys resolve.
+  Schema is recovered by re-running the migrations; **auth users are not
+  exported**, so a full rebuild means re-issuing invite codes.
+  - The honest framing in the doc: *an untested backup is not a backup*. The
+    restore rehearsal on a second project is the step that must happen before
+    the first paying customer.

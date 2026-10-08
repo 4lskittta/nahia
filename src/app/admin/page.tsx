@@ -289,6 +289,14 @@ export default async function AdminDashboard() {
 
         {/* Classes */}
         <Section title={t.admin.classes}>
+          {classList.length > 1 && (
+            <Link
+              href="/admin/rollover"
+              className="block rounded-2xl border border-brand-200 bg-white p-3 text-center font-semibold text-brand-600 shadow-sm"
+            >
+              🎓 {t.rollover.title} →
+            </Link>
+          )}
           <AddClassForm />
           {classList.length === 0 ? (
             <Empty text={t.admin.noClasses} />

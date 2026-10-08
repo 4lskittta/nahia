@@ -187,6 +187,47 @@ export async function deleteChild(id: string): Promise<Result> {
   return { ok: true };
 }
 
+/**
+ * End-of-year rollover: move every active child of one class into another, or
+ * graduate them (archive) when they leave for school.
+ *
+ * Without this, September means editing 90 children by hand. Archiving rather
+ * than deleting graduates keeps their years of attendance in the reports.
+ */
+export async function promoteClass(
+  fromClassId: string,
+  toClassId: string | null,
+): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (toClassId === fromClassId) return { ok: false, error: "same class" };
+
+  const supabase = await createClient();
+  const { data: kids, error: readErr } = await supabase
+    .from("children")
+    .select("id")
+    .eq("class_id", fromClassId)
+    .eq("active", true);
+  if (readErr) return { ok: false, error: readErr.message };
+
+  const ids = ((kids ?? []) as { id: string }[]).map((k) => k.id);
+  if (ids.length === 0) return { ok: true, count: 0 };
+
+  const { error } = await supabase
+    .from("children")
+    .update(
+      toClassId
+        ? { class_id: toClassId }
+        : { active: false, archived_at: new Date().toISOString() },
+    )
+    .in("id", ids);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/rollover");
+  return { ok: true, count: ids.length };
+}
+
 export async function unlinkParent(linkId: string): Promise<Result> {
   const admin = await requireAdmin();
   if (!admin) return { ok: false, error: "unauthorized" };

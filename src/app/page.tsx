@@ -115,12 +115,37 @@ export default async function Home() {
       <section className="relative mx-auto w-full max-w-3xl px-6 pb-14">
         <div className="mx-auto max-w-sm rounded-3xl border border-brand-200 bg-white p-8 text-center shadow-lg shadow-brand-500/10">
           <h2 className="text-lg font-bold">{t.landing.pricingTitle}</h2>
-          <div className="mt-3 text-4xl font-bold text-brand-600">
-            {t.landing.pricingAmount}
-          </div>
-          <div className="text-sm text-stone-500">{t.landing.pricingPeriod}</div>
+          <p className="mt-1 text-sm text-stone-500">{t.landing.pricingNote}</p>
+
+          {/* Priced by size so a small kindergarten can say yes and a large
+              one is not accidentally getting a volume discount. */}
+          <ul className="mt-4 space-y-2 text-left">
+            {t.landing.pricingTiers.map((tier) => (
+              <li
+                key={tier.name}
+                className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3"
+              >
+                <span className="min-w-0">
+                  <span className="block font-semibold">{tier.name}</span>
+                  <span className="block text-xs text-stone-500">
+                    {tier.size}
+                  </span>
+                </span>
+                <span className="shrink-0 text-lg font-bold text-brand-600">
+                  {tier.amount}
+                  <span className="text-xs font-normal text-stone-400">
+                    {t.landing.pricingPeriod}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+
           <div className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
             🎁 {t.landing.pricingTrial}
+          </div>
+          <div className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700">
+            📅 {t.landing.pricingAnnual}
           </div>
           <p className="mt-3 text-sm text-stone-600">
             {t.landing.pricingIncludes}
@@ -141,7 +166,16 @@ export default async function Home() {
       </section>
 
       <footer className="relative border-t border-stone-200 px-6 py-8 text-center text-sm text-stone-400">
-        🌱 {t.landing.footer}
+        <div>🌱 {t.landing.footer}</div>
+        {/* A cautious parent or a careful director will look for these. */}
+        <div className="mt-3 flex items-center justify-center gap-4">
+          <Link href="/privacy" className="underline hover:text-stone-600">
+            {t.legal.privacyTitle}
+          </Link>
+          <Link href="/terms" className="underline hover:text-stone-600">
+            {t.legal.termsTitle}
+          </Link>
+        </div>
       </footer>
     </div>
   );
