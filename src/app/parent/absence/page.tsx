@@ -24,7 +24,11 @@ export default async function AbsenceNoticePage() {
     .slice(0, 10);
 
   const [{ data: children }, { data: notices }] = await Promise.all([
-    supabase.from("children").select("id, full_name").order("full_name"),
+    supabase
+      .from("children")
+      .select("id, full_name")
+      .eq("active", true)
+      .order("full_name"),
     // Only today onwards — past notices are history, and attendance tells that story.
     supabase
       .from("absence_notices")

@@ -68,6 +68,9 @@ export interface Child {
   allergies: string | null;
   medical_notes: string | null;
   emergency_phone: string | null;
+  /** False once the child has left; keeps their history out of daily lists. */
+  active: boolean;
+  archived_at: string | null;
   created_at: string;
 }
 

@@ -458,3 +458,53 @@ items: two that would have broken a live pilot, two that sell the director.
 
 **Deploy order:** run migration 0015 BEFORE deploying — the teacher room and the
 bulk attendance screen both query `absence_notices` on load.
+
+## Wave 5 — Business model review + activation and archiving (2026-10-08)
+
+Prompted by reconsidering how to charge. Two models were weighed: the existing
+kindergarten subscription, and charging parents ₮30–50k directly with only
+paying children added, plus teacher pay by headcount.
+
+- **Decision: stay B2B — the kindergarten subscribes.** Charging parents
+  directly was rejected because *partial class coverage breaks the product*:
+  the teacher would still need Messenger for non-paying children, so Нахиа adds
+  work instead of removing it; group photos would contain children whose
+  parents never consented; and allergy warnings and absence alerts would cover
+  only some of the class, which no director can defend after an incident. The
+  real insight in the idea — parents will pay, the director's budget is the
+  bottleneck — is better served by the school collecting, since **it already has
+  a billing relationship with every parent and we do not**.
+- **Teacher pay by headcount: rejected outright.** "Work alone, earn more"
+  financially rewards understaffing against regulated child:staff ratios; it
+  puts the platform between a director and her staff, undermining the buyer;
+  and it makes us a payroll business. Appreciation (0012) already gives teachers
+  upside, anonymously, with the director controlling payout.
+- **Pricing: bands proposed, not yet implemented.** Flat ₮200,000 prices out a
+  30-child kindergarten and undercharges a 200-child one. Proposed Бага ≤40 /
+  Дунд 41–100 / Том 101+, plus annual prepay at 10 months for 12. Numbers are
+  the owner's call; `mn.ts` still says flat ₮200,000.
+- **Parent activation is the metric that decides a pilot.** Нахиа is worth
+  nothing to a family that never joined, and nobody could see that number. The
+  admin dashboard now leads with `joined / total`, a per-class breakdown so the
+  director knows which class to chase, and a shortcut to the codes table. Built
+  from existing data (`parent_child_links` vs `children`) — no new queries.
+- **Archive children instead of deleting them (migration 0016).** DELETE
+  cascades through attendance, activities and absence notices — destroying the
+  history the director reports upward. `children.active` + `archived_at` keeps
+  the record and removes the child from day-to-day screens.
+  - **No RLS change:** the admin's `for all` policy already covers the update
+    and `children_select` is untouched, so an archived child stays readable by
+    exactly the same people. Filtering is an application concern:
+    teacher room / Ирц / Бүртгэх / parent codes / Чөлөө show active only; the
+    **monthly report includes a leaver for the months they were present** (a
+    child is listed if `active` OR they have attendance in that period, so past
+    leavers do not clutter later months); a parent's own view is unchanged.
+  - Delete still exists for genuine mistakes, demoted to a quiet text link.
+- Still open, roughly in order: a monthly director digest (the renewal
+  argument), privacy policy + terms pages, class rollover for September, and
+  **a tested backup/restore** — Supabase's free tier has no PITR, and an
+  untested backup is not a backup.
+
+**Deploy order:** run migration 0016 BEFORE merging to `main` — `main`
+auto-deploys, and the teacher room, admin dashboard and report all select
+`children.active` on load.

@@ -410,6 +410,22 @@ export const mn = {
     codeShareHeader: "Цэцэрлэгийн аппд бүртгүүлээд хүүхдийнхээ кодыг оруулна уу:",
     codeUsedUp: "ашиглагдсан",
     codeExpired: "хугацаа дууссан",
+    // Parent activation — the number that decides whether a pilot works.
+    parentActivation: "Эцэг эхийн бүртгэл",
+    parentActivationHint:
+      "Хүүхэд бүрт дор хаяж нэг эцэг эх бүртгүүлсэн байх ёстой. Дутуу бол тухайн бүлгийн кодыг дахин илгээнэ үү.",
+    joined: "нэгдсэн",
+    notJoinedYet: "Бүртгүүлээгүй",
+    allJoined: "Бүх эцэг эх бүртгүүлсэн 🎉",
+    // Archiving (a child who has left the kindergarten)
+    archive: "Архивлах",
+    restore: "Сэргээх",
+    archivedChildren: "Архивласан хүүхдүүд",
+    noArchivedChildren: "Архивласан хүүхэд алга",
+    archivedHint:
+      "Цэцэрлэгээс гарсан хүүхдүүд. Ирц, бүртгэлийн түүх нь хадгалагдсан хэвээр байна.",
+    archiveConfirm:
+      "Энэ хүүхдийг архивлах уу? Мэдээлэл устахгүй, зөвхөн өдөр тутмын жагсаалтаас хасагдана.",
   },
   teacher: {
     dashboard: "Багшийн самбар",

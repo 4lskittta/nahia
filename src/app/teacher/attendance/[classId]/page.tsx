@@ -28,6 +28,7 @@ export default async function TakeAttendance({
         .from("children")
         .select("id, full_name")
         .eq("class_id", classId)
+        .eq("active", true)
         .order("full_name"),
       supabase
         .from("attendance_records")

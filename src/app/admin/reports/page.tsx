@@ -50,9 +50,12 @@ export default async function AttendanceReport({
   const [{ data: classes }, { data: children }, { data: records }] =
     await Promise.all([
       supabase.from("classes").select("id, name").order("name"),
+      // No active filter here on purpose: a child who left in March still
+      // belongs in March's report. They are dropped below if they have no
+      // attendance in the period, so past leavers do not clutter later months.
       supabase
         .from("children")
-        .select("id, full_name, class_id")
+        .select("id, full_name, class_id, active")
         .order("full_name"),
       supabase
         .from("attendance_records")
@@ -66,6 +69,7 @@ export default async function AttendanceReport({
     id: string;
     full_name: string;
     class_id: string;
+    active: boolean;
   }[];
   const rows = (records ?? []) as {
     child_id: string;
@@ -83,7 +87,7 @@ export default async function AttendanceReport({
 
   const sections = classList.map((cls) => {
     const kids = childList
-      .filter((c) => c.class_id === cls.id)
+      .filter((c) => c.class_id === cls.id && (c.active || tally.has(c.id)))
       .map((c) => {
         const { present, absent } = tally.get(c.id) ?? { present: 0, absent: 0 };
         const marked = present + absent;

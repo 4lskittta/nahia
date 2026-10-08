@@ -10,6 +10,7 @@ import {
   deleteClass,
   updateChild,
   deleteChild,
+  setChildActive,
   unlinkParent,
   revokeInvite,
 } from "./actions";
@@ -121,6 +122,7 @@ export function ChildRow({
   photoConsent,
   classes,
   parents,
+  active = true,
 }: {
   id: string;
   name: string;
@@ -129,6 +131,8 @@ export function ChildRow({
   photoConsent: boolean;
   classes: { id: string; name: string }[];
   parents: LinkedParent[];
+  /** Archived children render dimmed, with Restore in place of Archive. */
+  active?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -138,10 +142,22 @@ export function ChildRow({
   const [busy, setBusy] = useState(false);
 
   return (
-    <li className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
+    <li
+      className={[
+        "flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3",
+        active ? "" : "opacity-60",
+      ].join(" ")}
+    >
       <div>
         <div className="font-medium">{name}</div>
-        <div className="text-sm text-stone-500">{className}</div>
+        <div className="text-sm text-stone-500">
+          {className}
+          {parents.length === 0 && active && (
+            <span className="ml-2 text-amber-700">
+              · {t.admin.notJoinedYet}
+            </span>
+          )}
+        </div>
       </div>
       <button
         className="text-sm text-brand-600 underline"
@@ -236,20 +252,38 @@ export function ChildRow({
             {t.common.save}
           </Button>
           <Button
-            variant="danger"
+            variant="secondary"
             disabled={busy}
             onClick={async () => {
-              if (!confirm(t.admin.deleteChildConfirm)) return;
+              if (active && !confirm(t.admin.archiveConfirm)) return;
               setBusy(true);
-              await deleteChild(id);
+              await setChildActive(id, !active);
               setBusy(false);
               setOpen(false);
               router.refresh();
             }}
           >
-            {t.common.delete}
+            {active ? t.admin.archive : t.admin.restore}
           </Button>
         </div>
+
+        {/* Deleting destroys attendance history, so it is the quiet option —
+            for genuine mistakes (a name entered twice), not for leavers. */}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            if (!confirm(t.admin.deleteChildConfirm)) return;
+            setBusy(true);
+            await deleteChild(id);
+            setBusy(false);
+            setOpen(false);
+            router.refresh();
+          }}
+          className="w-full py-2 text-center text-sm text-red-600 underline"
+        >
+          {t.common.delete}
+        </button>
       </Sheet>
     </li>
   );

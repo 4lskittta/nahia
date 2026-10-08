@@ -39,7 +39,9 @@ export default async function TeacherRoom({
   ] = await Promise.all([
     supabase
       .from("teacher_class_assignments")
-      .select("classes(id, name, children(id, full_name, allergies, birthday))"),
+      .select(
+        "classes(id, name, children(id, full_name, allergies, birthday, active))",
+      ),
     supabase.rpc("count_unread_messages"),
     supabase
       .from("attendance_records")
@@ -104,11 +106,14 @@ export default async function TeacherRoom({
         full_name: string;
         allergies: string | null;
         birthday: string | null;
+        active: boolean;
       }[];
     } | null;
   }[])
     .map((a) => a.classes)
-    .filter((c): c is NonNullable<typeof c> => c !== null);
+    .filter((c): c is NonNullable<typeof c> => c !== null)
+    // Archived children have left the kindergarten — they are not in the room.
+    .map((c) => ({ ...c, children: c.children.filter((k) => k.active) }));
 
   // Today at a glance, across all of this teacher's children.
   const allKids = classes.flatMap((c) => c.children);

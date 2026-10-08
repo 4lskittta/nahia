@@ -21,6 +21,7 @@ export default async function ParentCodesPage() {
       supabase
         .from("children")
         .select("id, full_name, class_id")
+        .eq("active", true)
         .order("full_name"),
       supabase
         .from("invites")

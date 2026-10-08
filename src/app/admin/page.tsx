@@ -34,7 +34,7 @@ export default async function AdminDashboard() {
     supabase.from("classes").select("id, name").order("name"),
     supabase
       .from("children")
-      .select("id, full_name, class_id, photo_consent, classes(name)")
+      .select("id, full_name, class_id, photo_consent, active, classes(name)")
       .order("full_name"),
     supabase
       .from("invites")
@@ -84,13 +84,17 @@ export default async function AdminDashboard() {
   );
 
   const classList = (classes ?? []) as { id: string; name: string }[];
-  const childList = (children ?? []) as unknown as {
+  const allChildren = (children ?? []) as unknown as {
     id: string;
     full_name: string;
     class_id: string;
     photo_consent: boolean;
+    active: boolean;
     classes: { name: string } | null;
   }[];
+  // Day-to-day numbers and lists are about children who are actually here.
+  const childList = allChildren.filter((c) => c.active);
+  const archivedList = allChildren.filter((c) => !c.active);
   const inviteList = (invites ?? []) as {
     id: string;
     code: string;
@@ -120,6 +124,86 @@ export default async function AdminDashboard() {
           <StatTile value={roleCounts.teacher} label={t.admin.teachers} />
           <StatTile value={roleCounts.parent} label={t.entities.parent} />
         </div>
+
+        {/* Parent activation. Нахиа is worth nothing to a family that never
+            joined, so this is the number to chase in week one. */}
+        {childList.length > 0 && (
+          <Section title={t.admin.parentActivation}>
+            {(() => {
+              const joined = childList.filter(
+                (c) => (parentsByChild.get(c.id) ?? []).length > 0,
+              ).length;
+              const pct = Math.round((joined / childList.length) * 100);
+              return (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-sm">
+                    <div className="flex items-baseline justify-between">
+                      <span className="font-medium">
+                        {joined}/{childList.length} {t.admin.joined}
+                      </span>
+                      <span className="text-sm font-semibold text-stone-500">
+                        {pct}%
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100">
+                      <div
+                        className="h-full rounded-full bg-brand-500"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {joined === childList.length ? (
+                    <p className="text-sm font-medium text-emerald-700">
+                      {t.admin.allJoined}
+                    </p>
+                  ) : (
+                    <>
+                      {/* Per class, so the director knows who to chase. */}
+                      <ul className="space-y-1">
+                        {classList.map((cls) => {
+                          const kids = childList.filter(
+                            (c) => c.class_id === cls.id,
+                          );
+                          if (kids.length === 0) return null;
+                          const n = kids.filter(
+                            (c) => (parentsByChild.get(c.id) ?? []).length > 0,
+                          ).length;
+                          return (
+                            <li
+                              key={cls.id}
+                              className="flex items-center justify-between rounded-lg bg-stone-50 px-3 py-2 text-sm"
+                            >
+                              <span>{cls.name}</span>
+                              <span
+                                className={
+                                  n === kids.length
+                                    ? "text-emerald-600"
+                                    : "font-semibold text-amber-700"
+                                }
+                              >
+                                {n}/{kids.length}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      <p className="text-xs text-stone-500">
+                        {t.admin.parentActivationHint}
+                      </p>
+                      <Link
+                        href="/admin/codes"
+                        className="block rounded-xl border border-brand-200 bg-white p-3 text-center font-semibold text-brand-600 shadow-sm"
+                      >
+                        🔑 {t.admin.codesTable} →
+                      </Link>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
+          </Section>
+        )}
 
         {/* Today's attendance per class — the director's morning number */}
         <Section title={t.admin.todayAttendance}>
@@ -246,6 +330,29 @@ export default async function AdminDashboard() {
             </ul>
           )}
         </Section>
+
+        {/* Children who have left. Kept, not deleted, so their attendance
+            history still appears in the months they were here. */}
+        {archivedList.length > 0 && (
+          <Section title={t.admin.archivedChildren}>
+            <p className="text-xs text-stone-500">{t.admin.archivedHint}</p>
+            <ul className="space-y-2">
+              {archivedList.map((c) => (
+                <ChildRow
+                  key={c.id}
+                  id={c.id}
+                  name={c.full_name}
+                  className={c.classes?.name ?? "—"}
+                  classId={c.class_id}
+                  photoConsent={c.photo_consent}
+                  classes={classList}
+                  parents={parentsByChild.get(c.id) ?? []}
+                  active={false}
+                />
+              ))}
+            </ul>
+          </Section>
+        )}
 
         {/* Invites */}
         <Section title={t.admin.invites}>

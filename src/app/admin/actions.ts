@@ -147,7 +147,34 @@ export async function updateChild(
   return { ok: true };
 }
 
-/** Deletes the child and (via FK cascades) their attendance/activities/links. */
+/**
+ * Archive (or restore) a child who has left the kindergarten.
+ *
+ * Preferred over deleteChild: the row stays, so attendance history, the
+ * monthly report and the parent's timeline survive. Day-to-day screens filter
+ * on `active`, so the child simply leaves the room view.
+ */
+export async function setChildActive(
+  id: string,
+  active: boolean,
+): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("children")
+    .update({ active, archived_at: active ? null : new Date().toISOString() })
+    .eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/** Deletes the child and (via FK cascades) their attendance/activities/links.
+ *  Prefer setChildActive() for a child who has simply left — this is for
+ *  genuine mistakes, like a name added twice. */
 export async function deleteChild(id: string): Promise<Result> {
   const admin = await requireAdmin();
   if (!admin) return { ok: false, error: "unauthorized" };

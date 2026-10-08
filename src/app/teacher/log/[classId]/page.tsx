@@ -25,6 +25,7 @@ export default async function LogActivity({
         .from("children")
         .select("id, full_name, photo_consent")
         .eq("class_id", classId)
+        .eq("active", true)
         .order("full_name"),
       supabase
         .from("incident_templates")
