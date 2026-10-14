@@ -29,9 +29,16 @@ every table referencing `profiles` fails to load. Keep it for reading data,
 inspecting a row, or moving data somewhere that is not Postgres. Do not rely on
 it to recover.
 
-`backup:sql` needs `pg_dump` (`sudo apt install postgresql-client`) and
-`SUPABASE_DB_URL` in `.env.local`, from Dashboard → Settings → Database →
-Connection string (URI).
+`backup:sql` needs `pg_dump` **of the same major version as the server or
+newer** — it refuses to dump a newer server, and Supabase runs Postgres 17 while
+Ubuntu 24.04 ships client 16. Until that is resolved locally, use
+`restore:rehearsal` below, which uses `psql` and has no such check.
+
+Both need the connection string in `.env.local`. It is behind the **Connect**
+button at the top of the project page (not Settings → Database any more), and
+on a machine without IPv6 you must choose **Session pooler** — Direct connection
+is IPv6-only, and Transaction pooler does not hold a session for the whole
+operation.
 
 Output lands in `backups/<timestamp>/` — one JSON file per table, one inventory
 per storage bucket, and `_manifest.json` with the row counts.
@@ -65,20 +72,46 @@ Two consequences worth understanding:
   re-registering and redeeming a fresh code — plausible for one pilot class,
   not for a school mid-year.
 
+## 2b. Copying a whole project (the one that actually works here)
+
+```bash
+node --env-file=.env.local scripts/restore-rehearsal.mjs          # dry run
+node --env-file=.env.local scripts/restore-rehearsal.mjs --apply
+```
+
+Needs `SUPABASE_DB_URL` (source) and `RESTORE_DB_URL` (target, already migrated)
+in `.env.local`. It wipes the target first, so point it only at a scratch
+project. Uses `psql` COPY, so the client/server version gap does not matter.
+
+Two things the first rehearsal taught us, both now handled:
+
+- **`auth.users` has generated columns** (`confirmed_at`), and `COPY` rejects a
+  table if one is named. That single failure cascaded: no users meant no
+  profiles, and 16 more tables failed behind it. The column list now excludes
+  generated columns.
+- **Our own trigger vetoed the restore.** `absence_notices`' no-backdating check
+  from migration 0015 is right for a parent and wrong for a restore — it refused
+  the history it was meant to protect. The load now runs with
+  `session_replication_role = replica`, which defers triggers and FK checks.
+
+The general lesson: **a restore is not ordinary writing.** Any rule that guards
+the present will fight the past coming back, and you only find out by rehearsing.
+
+---
+
 ## 3. Test the restore — actually do this
 
 Once, before the first paying customer, and after any change to this script:
 
 1. Create a second, empty Supabase project (the free tier allows this)
 2. Run every migration in `supabase/migrations/` in order, `0001` … `0016`
-3. Load the dump:
+3. Copy the data in:
 
    ```bash
-   psql "<the new project's connection string>" -f backups/sql-<stamp>/data.sql
+   node --env-file=.env.local scripts/restore-rehearsal.mjs --apply
    ```
 
-   It is `--inserts --on-conflict-do-nothing`, so rows the migrations already
-   seeded (the incident templates) are skipped rather than colliding.
+   It prints a per-table `copied/source` count; every line must match.
 4. Point a local `.env.local` at the restored project and open the app
 5. Confirm: **you can log in as a real account**, a class lists its children, a
    child's attendance history is intact, and a photo opens
