@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import { ulaanbaatarToday } from "@/lib/date";
+import { formatRelativeDate, ulaanbaatarToday } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
 import { AddClassForm, AddChildForm, InvitePanel } from "./AdminForms";
 import { BulkAddChildren } from "./BulkAddChildren";
@@ -11,6 +11,7 @@ import { ClassRow, ChildRow, InviteRow, type LinkedParent } from "./ManageRows";
 import { TipsToggle } from "./TipsToggle";
 import { TipQrForm } from "./TipQrForm";
 import { TIP_QR_BUCKET } from "@/lib/photos";
+import type { AbsenceReason } from "@/types/models";
 
 const t = getDictionary();
 
@@ -29,6 +30,7 @@ export default async function AdminDashboard() {
     { data: links },
     { data: profiles },
     { data: attendance },
+    { data: upcomingNotices },
     { data: kg },
   ] = await Promise.all([
     supabase.from("classes").select("id, name").order("name"),
@@ -51,6 +53,13 @@ export default async function AdminDashboard() {
       .from("attendance_records")
       .select("child_id, status")
       .eq("date", today),
+    // Чөлөө filed by parents, today onwards. The director has always been able
+    // to read these; until now there was nowhere to see them.
+    supabase
+      .from("absence_notices")
+      .select("id, date, reason, note, children(full_name, classes(name))")
+      .gte("date", today)
+      .order("date"),
     supabase
       .from("kindergartens")
       .select("tips_enabled, tip_qr_path, tip_note")
@@ -82,6 +91,14 @@ export default async function AdminDashboard() {
       r.status,
     ]),
   );
+
+  const noticeList = (upcomingNotices ?? []) as unknown as {
+    id: string;
+    date: string;
+    reason: AbsenceReason;
+    note: string | null;
+    children: { full_name: string; classes: { name: string } | null } | null;
+  }[];
 
   const classList = (classes ?? []) as { id: string; name: string }[];
   const allChildren = (children ?? []) as unknown as {
@@ -202,6 +219,35 @@ export default async function AdminDashboard() {
                 </div>
               );
             })()}
+          </Section>
+        )}
+
+        {/* Чөлөө the parents have filed */}
+        {noticeList.length > 0 && (
+          <Section title={t.admin.absenceSection}>
+            <ul className="space-y-2">
+              {noticeList.map((n) => (
+                <li
+                  key={n.id}
+                  className="rounded-xl border border-stone-200 bg-white px-4 py-2.5"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate font-medium">
+                      {n.children?.full_name ?? ""}
+                    </span>
+                    <span className="shrink-0 text-sm text-stone-500">
+                      {formatRelativeDate(n.date)}
+                    </span>
+                  </div>
+                  <div className="text-sm text-stone-600">
+                    {n.children?.classes?.name ?? ""} · {t.absence.reasons[n.reason]}
+                    {n.note && (
+                      <span className="text-stone-500"> ({n.note})</span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
           </Section>
         )}
 
@@ -366,7 +412,7 @@ export default async function AdminDashboard() {
         <Section title={t.admin.invites}>
           <InvitePanel
             classes={classList}
-            children={childList.map((c) => ({
+            kids={childList.map((c) => ({
               id: c.id,
               full_name: c.full_name,
             }))}

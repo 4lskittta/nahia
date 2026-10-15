@@ -103,10 +103,12 @@ export function AddChildForm({ classes }: { classes: ClassOption[] }) {
 
 export function InvitePanel({
   classes,
-  children,
+  kids,
 }: {
   classes: ClassOption[];
-  children: ChildOption[];
+  // Named `kids`, not `children`: passing a prop called `children` is what
+  // react/no-children-prop flags, and it reads as JSX nesting at the call site.
+  kids: ChildOption[];
 }) {
   const [role, setRole] = useState<"teacher" | "parent">("teacher");
   const [classId, setClassId] = useState("");
@@ -166,14 +168,14 @@ export function InvitePanel({
         </SelectField>
       )}
 
-      {role === "parent" && children.length > 0 && (
+      {role === "parent" && kids.length > 0 && (
         <SelectField
           label={t.admin.forChild}
           value={childId}
           onChange={(e) => setChildId(e.target.value)}
         >
           <option value="">—</option>
-          {children.map((c) => (
+          {kids.map((c) => (
             <option key={c.id} value={c.id}>
               {c.full_name}
             </option>

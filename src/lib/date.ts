@@ -7,6 +7,19 @@ export function ulaanbaatarToday(): string {
   return new Date(Date.now() + UB_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/**
+ * The Ulaanbaatar calendar date `days` days ago, as 'YYYY-MM-DD'.
+ *
+ * Pages used to inline `new Date(Date.now() - n * 86_400_000)`, which the React
+ * compiler flags as an impure call during render — harmless in an async server
+ * component, but it buries real warnings in noise.
+ */
+export function ulaanbaatarDaysAgo(days: number): string {
+  return new Date(Date.now() + UB_OFFSET_MS - days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 /** Format an ISO date ('YYYY-MM-DD') for display, e.g. "2026.07.02". */
 export function formatDate(iso: string): string {
   return iso.replaceAll("-", ".");

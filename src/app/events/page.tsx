@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import { ulaanbaatarToday } from "@/lib/date";
+import { ulaanbaatarDaysAgo, ulaanbaatarToday } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { EventCard, type EventItem } from "./EventCard";
@@ -22,7 +22,7 @@ export default async function EventsPage() {
       .from("events")
       .select("id, title, body, event_date")
       .order("event_date")
-      .gte("event_date", new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10)),
+      .gte("event_date", ulaanbaatarDaysAgo(14)),
     supabase.from("event_rsvps").select("event_id, status").eq("profile_id", profile.id),
   ]);
 

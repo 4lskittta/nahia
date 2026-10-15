@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
@@ -148,7 +149,8 @@ export function ChildRow({
         active ? "" : "opacity-60",
       ].join(" ")}
     >
-      <div>
+      {/* The name opens the full record; Edit stays a separate, smaller target. */}
+      <Link href={`/admin/child/${id}`} className="min-w-0 flex-1">
         <div className="font-medium">{name}</div>
         <div className="text-sm text-stone-500">
           {className}
@@ -158,7 +160,7 @@ export function ChildRow({
             </span>
           )}
         </div>
-      </div>
+      </Link>
       <button
         className="text-sm text-brand-600 underline"
         onClick={() => {

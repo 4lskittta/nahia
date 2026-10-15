@@ -3,7 +3,11 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import { formatRelativeDate, ulaanbaatarToday } from "@/lib/date";
+import {
+  formatRelativeDate,
+  ulaanbaatarDaysAgo,
+  ulaanbaatarToday,
+} from "@/lib/date";
 import { CLASS_BUCKET, INCIDENT_BUCKET, thumbPath } from "@/lib/photos";
 import { AppHeader } from "@/components/AppHeader";
 import { PushManager } from "@/components/PushManager";
@@ -24,9 +28,7 @@ export default async function ParentDashboard() {
   const supabase = await createClient();
 
   const today = ulaanbaatarToday();
-  const monthAgo = new Date(Date.now() - 30 * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  const monthAgo = ulaanbaatarDaysAgo(30);
 
   const [
     { data: children },
