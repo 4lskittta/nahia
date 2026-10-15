@@ -18,8 +18,8 @@
     "test:wave1": "node --env-file=.env.local scripts/test-wave1.mjs",
     "test:absence": "node --env-file=.env.local scripts/test-absence.mjs",
     "backup": "node --env-file=.env.local scripts/backup.mjs",
-    "backup:sql": "node --env-file=.env.local scripts/backup-sql.mjs",
-    "restore:rehearsal": "node --env-file=.env.local scripts/restore-rehearsal.mjs"
+    "backup:db": "node --env-file=.env.local scripts/backup-db.mjs",
+    "restore:db": "node --env-file=.env.local scripts/restore-db.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
