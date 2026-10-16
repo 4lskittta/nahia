@@ -8,7 +8,7 @@ import {
   ulaanbaatarDaysAgo,
   ulaanbaatarToday,
 } from "@/lib/date";
-import { CLASS_BUCKET, INCIDENT_BUCKET, thumbPath } from "@/lib/photos";
+import { signPhotoPaths, pickPair, type SignedPhoto } from "@/lib/signPhotos";
 import { AppHeader } from "@/components/AppHeader";
 import { PushManager } from "@/components/PushManager";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
@@ -139,43 +139,26 @@ export default async function ParentDashboard() {
     children: { full_name: string } | null;
   }[];
 
-  const urlCache = new Map<string, string | null>();
-  async function sign(type: ActivityType, path: string) {
-    if (urlCache.has(path)) return urlCache.get(path)!;
-    const bucket = type === "incident" ? INCIDENT_BUCKET : CLASS_BUCKET;
-    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
-    const url = data?.signedUrl ?? null;
-    urlCache.set(path, url);
-    return url;
-  }
-
-  // Timeline shows tiny thumbs; the full image is fetched only when tapped.
-  // Older photos without a thumb fall back to the full image.
-  async function signPair(type: ActivityType, path: string) {
-    const [full, thumb] = await Promise.all([
-      sign(type, path),
-      sign(type, thumbPath(path)),
-    ]);
-    if (!full) return null;
-    return { thumb: thumb ?? full, full };
-  }
-
-  const items: (TimelineItem & { date: string })[] = await Promise.all(
-    rows.map(async (r) => ({
-      id: r.id,
-      type: r.type,
-      childName: r.children?.full_name ?? "",
-      showChildName: kids.length > 1,
-      date: r.created_at.slice(0, 10),
-      time: r.created_at.slice(11, 16),
-      templateLabel: r.template_label,
-      note: r.note,
-      photos: (
-        await Promise.all((r.photo_paths ?? []).map((p) => signPair(r.type, p)))
-      ).filter((u): u is { thumb: string; full: string } => u !== null),
-      seen: seenSet.has(r.id),
-    })),
+  // Every photo on the page signed in one request per bucket.
+  const signed = await signPhotoPaths(
+    supabase,
+    rows.flatMap((r) => (r.photo_paths ?? []).map((path) => ({ type: r.type, path }))),
   );
+
+  const items: (TimelineItem & { date: string })[] = rows.map((r) => ({
+    id: r.id,
+    type: r.type,
+    childName: r.children?.full_name ?? "",
+    showChildName: kids.length > 1,
+    date: r.created_at.slice(0, 10),
+    time: r.created_at.slice(11, 16),
+    templateLabel: r.template_label,
+    note: r.note,
+    photos: (r.photo_paths ?? [])
+      .map((path) => pickPair(signed, path))
+      .filter((u): u is SignedPhoto => u !== null),
+    seen: seenSet.has(r.id),
+  }));
 
   // Group by calendar day for date headers.
   const byDate = new Map<string, TimelineItem[]>();

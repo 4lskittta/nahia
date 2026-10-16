@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import { CLASS_BUCKET, INCIDENT_BUCKET, thumbPath } from "@/lib/photos";
+import { signPhotoPaths, pickPair, type SignedPhoto } from "@/lib/signPhotos";
 import { AppHeader } from "@/components/AppHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { PhotoViewer } from "@/components/PhotoViewer";
@@ -42,27 +42,10 @@ export default async function GalleryPage() {
     }
   }
 
-  const urlCache = new Map<string, string | null>();
-  async function sign(type: ActivityType, path: string) {
-    if (urlCache.has(path)) return urlCache.get(path)!;
-    const bucket = type === "incident" ? INCIDENT_BUCKET : CLASS_BUCKET;
-    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
-    const url = data?.signedUrl ?? null;
-    urlCache.set(path, url);
-    return url;
-  }
-
-  const photos = (
-    await Promise.all(
-      entries.map(async (e) => {
-        const [full, thumb] = await Promise.all([
-          sign(e.type, e.path),
-          sign(e.type, thumbPath(e.path)),
-        ]);
-        return full ? { full, thumb: thumb ?? full } : null;
-      }),
-    )
-  ).filter((p): p is { full: string; thumb: string } => p !== null);
+  const signed = await signPhotoPaths(supabase, entries);
+  const photos = entries
+    .map((e) => pickPair(signed, e.path))
+    .filter((p): p is SignedPhoto => p !== null);
 
   return (
     <div className="min-h-dvh">
