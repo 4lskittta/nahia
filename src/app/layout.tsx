@@ -26,11 +26,12 @@ export const metadata: Metadata = {
   },
 };
 
-// Mobile-first: lock the viewport so the app feels like a native mobile app.
+// Mobile-first, but never at the cost of zooming: grandparents do pickup and
+// read this app too. maximumScale: 1 made the whole UI un-pinchable, which is
+// an accessibility failure, not a native-app feel.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   themeColor: "#f97316",
 };
 
