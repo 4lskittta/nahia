@@ -117,29 +117,41 @@ export default async function Home() {
           <h2 className="text-lg font-bold">{t.landing.pricingTitle}</h2>
           <p className="mt-1 text-sm text-stone-500">{t.landing.pricingNote}</p>
 
-          {/* Priced by size so a small kindergarten can say yes and a large
-              one is not accidentally getting a volume discount. */}
-          <ul className="mt-4 space-y-2 text-left">
-            {t.landing.pricingTiers.map((tier) => (
-              <li
-                key={tier.name}
-                className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3"
-              >
-                <span className="min-w-0">
-                  <span className="block font-semibold">{tier.name}</span>
-                  <span className="block text-xs text-stone-500">
-                    {tier.size}
+          {/* One rate per child with a floor. Bands created a cliff — one more
+              child past a boundary raised the bill by most of a half. */}
+          <div className="mt-4 rounded-2xl border border-brand-200 bg-white px-5 py-4">
+            <div className="text-4xl font-bold text-brand-600">
+              {t.landing.pricingRate}
+            </div>
+            <div className="text-sm text-stone-500">
+              {t.landing.pricingRateUnit}
+            </div>
+            <div className="mt-2 text-sm font-medium text-stone-600">
+              {t.landing.pricingMinimum}
+            </div>
+          </div>
+
+          <div className="mt-3 text-left">
+            <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-stone-400">
+              {t.landing.pricingExamplesLabel}
+            </div>
+            <ul className="space-y-1.5">
+              {t.landing.pricingExamples.map((ex) => (
+                <li
+                  key={ex.size}
+                  className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-2.5 text-sm"
+                >
+                  <span className="text-stone-600">{ex.size}</span>
+                  <span className="font-bold text-brand-600">
+                    {ex.amount}
+                    <span className="text-xs font-normal text-stone-400">
+                      {t.landing.pricingPeriod}
+                    </span>
                   </span>
-                </span>
-                <span className="shrink-0 text-lg font-bold text-brand-600">
-                  {tier.amount}
-                  <span className="text-xs font-normal text-stone-400">
-                    {t.landing.pricingPeriod}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
 
           <div className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
             🎁 {t.landing.pricingTrial}
