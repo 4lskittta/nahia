@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
 import { formatRelativeDate } from "@/lib/date";
 import { rsvpEvent } from "./actions";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -41,7 +42,7 @@ export function EventCard({ item }: { item: EventItem }) {
     >
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-xl">
-          📅
+          <Icon name="calendar" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">

@@ -6,14 +6,15 @@ import { getDictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { submitAbsenceNotice } from "./actions";
 import type { AbsenceReason } from "@/types/models";
+import { Icon, type IconName } from "@/components/Icon";
 
 const t = getDictionary();
 
-const REASONS: { value: AbsenceReason; emoji: string; label: string }[] = [
-  { value: "sick", emoji: "🤒", label: t.absence.reasons.sick },
-  { value: "family", emoji: "🏠", label: t.absence.reasons.family },
-  { value: "travel", emoji: "🚗", label: t.absence.reasons.travel },
-  { value: "other", emoji: "•", label: t.absence.reasons.other },
+const REASONS: { value: AbsenceReason; icon: IconName; label: string }[] = [
+  { value: "sick", icon: "sick", label: t.absence.reasons.sick },
+  { value: "family", icon: "home", label: t.absence.reasons.family },
+  { value: "travel", icon: "car", label: t.absence.reasons.travel },
+  { value: "other", icon: "note", label: t.absence.reasons.other },
 ];
 
 /**
@@ -108,7 +109,7 @@ export function AbsenceForm({
               onClick={() => setReason(r.value)}
               full
             >
-              {r.emoji} {r.label}
+              <Icon name={r.icon} /> {r.label}
             </Chip>
           ))}
         </div>
@@ -163,7 +164,7 @@ function Chip({
       type="button"
       onClick={onClick}
       className={[
-        "h-12 rounded-xl border px-4 text-base font-medium transition-colors active:scale-[0.98]",
+        "min-h-12 rounded-xl border px-4 py-2 text-base leading-snug font-medium transition-colors active:scale-[0.98]",
         full ? "w-full" : "",
         active
           ? "border-brand-500 bg-brand-500 text-white"

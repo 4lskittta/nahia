@@ -1,5 +1,5 @@
 import { getDictionary } from "@/lib/i18n";
-import { formatDate } from "@/lib/date";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -12,7 +12,7 @@ export function TeacherTips({
   return (
     <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
       <div>
-        <h2 className="font-semibold">💛 {t.teacherTips.title}</h2>
+        <h2 className="font-semibold"><Icon name="heart" /> {t.teacherTips.title}</h2>
         <p className="mt-0.5 text-sm text-stone-500">{t.teacherTips.hint}</p>
       </div>
 

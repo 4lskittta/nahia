@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
 import { AppHeader } from "@/components/AppHeader";
 import { EmptyState } from "@/components/EmptyState";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -38,11 +39,11 @@ export default async function AdminTipsReport() {
       <AppHeader title={t.admin.tipsReport} backHref="/admin" />
       <main className="mx-auto w-full max-w-md space-y-6 p-4 pb-24">
         <p className="rounded-xl bg-brand-50 p-3 text-sm text-stone-700">
-          💡 {t.admin.tipsReportHint}
+          <Icon name="info" /> {t.admin.tipsReportHint}
         </p>
 
         {byPeriod.size === 0 ? (
-          <EmptyState emoji="💛" text={t.admin.tipsReportEmpty} />
+          <EmptyState icon="heart" text={t.admin.tipsReportEmpty} />
         ) : (
           [...byPeriod.entries()].map(([period, teachers]) => {
             const monthTotal = teachers.reduce((s, x) => s + x.total, 0);

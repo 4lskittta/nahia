@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getDictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Input";
+import { Logo } from "@/components/Logo";
 
 const t = getDictionary();
 
@@ -57,9 +58,7 @@ export default function ResetPasswordPage() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-6">
       <div className="flex flex-col items-center gap-3">
-        <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-400 to-brand-600 text-3xl shadow-lg shadow-brand-500/30">
-          🌱
-        </div>
+        <Logo className="size-14" />
         <h1 className="text-center text-2xl font-bold">{t.auth.resetTitle}</h1>
       </div>
 

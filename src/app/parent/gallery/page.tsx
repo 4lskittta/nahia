@@ -52,7 +52,7 @@ export default async function GalleryPage() {
       <AppHeader title={t.gallery.title} backHref="/parent" />
       <main className="mx-auto w-full max-w-md p-4 pb-24">
         {photos.length === 0 ? (
-          <EmptyState emoji="🖼️" text={t.gallery.empty} />
+          <EmptyState icon="gallery" text={t.gallery.empty} />
         ) : (
           <div className="grid grid-cols-3 gap-1">
             {photos.map((p) => (

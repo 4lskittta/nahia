@@ -6,19 +6,20 @@ import { getDictionary } from "@/lib/i18n";
 import { PhotoViewer, type PhotoUrls } from "@/components/PhotoViewer";
 import { markTargetSeen } from "./actions";
 import type { ActivityType } from "@/types/models";
+import { Icon, type IconName } from "@/components/Icon";
 
 const t = getDictionary();
 
 // Each activity type gets its own pastel — the feed becomes scannable at a glance.
 const TYPE_META: Record<
   ActivityType,
-  { emoji: string; chip: string; label: string }
+  { icon: IconName; chip: string; label: string }
 > = {
-  photo: { emoji: "📷", chip: "bg-violet-100", label: "text-violet-700" },
-  meal: { emoji: "🍚", chip: "bg-orange-100", label: "text-orange-700" },
-  nap: { emoji: "😴", chip: "bg-indigo-100", label: "text-indigo-700" },
-  note: { emoji: "📝", chip: "bg-teal-100", label: "text-teal-700" },
-  incident: { emoji: "⚠️", chip: "bg-amber-100", label: "text-amber-800" },
+  photo: { icon: "camera", chip: "bg-violet-100", label: "text-violet-700" },
+  meal: { icon: "meal", chip: "bg-orange-100", label: "text-orange-700" },
+  nap: { icon: "nap", chip: "bg-indigo-100", label: "text-indigo-700" },
+  note: { icon: "note", chip: "bg-teal-100", label: "text-teal-700" },
+  incident: { icon: "alert", chip: "bg-amber-100", label: "text-amber-800" },
 };
 
 export type TimelineItem = {
@@ -50,7 +51,7 @@ export function TimelineCard({ item }: { item: TimelineItem }) {
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg ${TYPE_META[item.type].chip}`}
         >
-          {TYPE_META[item.type].emoji}
+          <Icon name={TYPE_META[item.type].icon} className={`size-5 ${TYPE_META[item.type].label}`} />
         </span>
         <span className={`font-semibold ${TYPE_META[item.type].label}`}>
           {t.activity.types[item.type]}

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import { formatDate } from "@/lib/date";
+import { formatDate, toUlaanbaatar } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
 import { AnnouncementForm } from "./AnnouncementForm";
 import type { Announcement } from "@/types/models";
@@ -64,7 +64,7 @@ export default async function AdminAnnouncements() {
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{a.title}</h3>
                   <span className="shrink-0 text-xs text-stone-400">
-                    {formatDate(a.created_at.slice(0, 10))}
+                    {formatDate(toUlaanbaatar(a.created_at).date)}
                   </span>
                 </div>
                 {a.body && (

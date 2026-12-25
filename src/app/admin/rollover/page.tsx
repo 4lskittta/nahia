@@ -29,7 +29,7 @@ export default async function RolloverPage() {
         <p className="text-sm text-stone-600">{t.rollover.hint}</p>
 
         {classList.length === 0 ? (
-          <EmptyState emoji="🎒" text={t.admin.noClasses} />
+          <EmptyState icon="class" text={t.admin.noClasses} />
         ) : (
           <>
             {classList.length < 2 && (

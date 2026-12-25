@@ -55,7 +55,7 @@ export default async function EventsPage() {
       <AppHeader title={t.events.title} backHref={roleHome(profile.role)} />
       <main className="mx-auto w-full max-w-md space-y-6 p-4 pb-24">
         {items.length === 0 ? (
-          <EmptyState emoji="📅" text={t.events.empty} />
+          <EmptyState icon="calendar" text={t.events.empty} />
         ) : (
           <>
             {upcoming.length > 0 && (

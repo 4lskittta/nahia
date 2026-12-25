@@ -24,7 +24,7 @@ export async function createClass(name: string): Promise<Result> {
   });
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -45,7 +45,7 @@ export async function addChild(
   });
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -58,7 +58,7 @@ export async function setTipsEnabled(enabled: boolean): Promise<Result> {
   const { error } = await supabase.rpc("set_tips_enabled", { p_enabled: enabled });
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -93,7 +93,7 @@ export async function bulkAddChildren(
   );
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true, count: names.length };
 }
 
@@ -108,7 +108,7 @@ export async function renameClass(id: string, name: string): Promise<Result> {
     .eq("id", id);
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -121,7 +121,7 @@ export async function deleteClass(id: string): Promise<Result> {
   const { error } = await supabase.from("classes").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -143,7 +143,7 @@ export async function updateChild(
     .eq("id", id);
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -168,7 +168,7 @@ export async function setChildActive(
     .eq("id", id);
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -183,7 +183,7 @@ export async function deleteChild(id: string): Promise<Result> {
   const { error } = await supabase.from("children").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -223,7 +223,7 @@ export async function promoteClass(
     .in("id", ids);
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   revalidatePath("/admin/rollover");
   return { ok: true, count: ids.length };
 }
@@ -239,7 +239,7 @@ export async function unlinkParent(linkId: string): Promise<Result> {
     .eq("id", linkId);
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -256,7 +256,7 @@ export async function revokeInvite(id: string): Promise<Result> {
     .is("used_at", null);
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
@@ -351,7 +351,7 @@ export async function postAnnouncement(
   await sendPushTo(
     ((members ?? []) as { id: string }[]).map((m) => m.id),
     {
-      title: `📣 ${t.push.announcementTitle}`,
+      title: t.push.announcementTitle,
       body: title.trim(),
       url: "/",
     },
@@ -380,6 +380,6 @@ export async function createInvite(input: {
   });
   if (error || !data) return { ok: false, error: error?.message ?? "failed" };
 
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { ok: true, code: data as string };
 }

@@ -5,6 +5,7 @@ import { getDictionary } from "@/lib/i18n";
 import { AppHeader } from "@/components/AppHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { CopyAllButton } from "./CopyAllButton";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -63,11 +64,11 @@ export default async function ParentCodesPage() {
       <AppHeader title={t.admin.codesTable} backHref="/admin" />
       <main className="mx-auto w-full max-w-md space-y-6 p-4 pb-24">
         <p className="rounded-xl bg-brand-50 p-3 text-sm text-stone-700">
-          💡 {t.admin.codesHint}
+          <Icon name="info" /> {t.admin.codesHint}
         </p>
 
         {classList.length === 0 ? (
-          <EmptyState emoji="🎒" text={t.admin.noClasses} />
+          <EmptyState icon="class" text={t.admin.noClasses} />
         ) : (
           classList.map((cls) => {
             const kids = childList.filter((c) => c.class_id === cls.id);

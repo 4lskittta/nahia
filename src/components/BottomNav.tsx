@@ -4,26 +4,29 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
 import type { Role } from "@/types/models";
+import { Icon, type IconName } from "@/components/Icon";
 
 const t = getDictionary();
 
-type Tab = { href: string; label: string; emoji: string };
+type Tab = { href: string; label: string; icon: IconName };
 
 const TABS: Record<Role, Tab[]> = {
   teacher: [
-    { href: "/teacher", label: t.nav.room, emoji: "🏠" },
-    { href: "/teacher/messages", label: t.nav.messages, emoji: "💬" },
-    { href: "/profile", label: t.nav.profile, emoji: "👤" },
+    { href: "/teacher", label: t.nav.room, icon: "home" },
+    { href: "/teacher/messages", label: t.nav.messages, icon: "message" },
+    { href: "/profile", label: t.nav.profile, icon: "user" },
   ],
   parent: [
-    { href: "/parent", label: t.nav.home, emoji: "🏠" },
-    { href: "/parent/messages", label: t.nav.messages, emoji: "💬" },
-    { href: "/profile", label: t.nav.profile, emoji: "👤" },
+    { href: "/parent", label: t.nav.home, icon: "home" },
+    { href: "/parent/messages", label: t.nav.messages, icon: "message" },
+    { href: "/profile", label: t.nav.profile, icon: "user" },
   ],
   admin: [
-    { href: "/admin", label: t.nav.home, emoji: "🏠" },
-    { href: "/admin/announcements", label: t.nav.announcements, emoji: "📣" },
-    { href: "/profile", label: t.nav.profile, emoji: "👤" },
+    { href: "/admin", label: t.nav.home, icon: "home" },
+    { href: "/admin/children", label: t.admin.children, icon: "children" },
+    { href: "/admin/invites", label: t.admin.invites, icon: "invite" },
+    { href: "/admin/announcements", label: t.nav.announcements, icon: "announcement" },
+    { href: "/profile", label: t.nav.profile, icon: "user" },
   ],
 };
 
@@ -52,7 +55,7 @@ export function BottomNav({ role }: { role: Role }) {
                 active ? "text-brand-600" : "text-stone-400",
               ].join(" ")}
             >
-              <span className="text-xl leading-none">{tab.emoji}</span>
+              <Icon name={tab.icon} className="size-5" />
               {tab.label}
             </Link>
           );

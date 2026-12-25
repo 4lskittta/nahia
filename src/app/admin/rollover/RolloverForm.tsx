@@ -73,7 +73,7 @@ export function RolloverForm({
                 {o.name}
               </option>
             ))}
-            <option value={GRADUATE}>🎓 {t.rollover.graduate}</option>
+            <option value={GRADUATE}>{t.rollover.graduate}</option>
           </select>
           <Button onClick={apply} disabled={busy || !target}>
             {busy ? t.common.loading : t.rollover.apply}

@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Input";
 import { updateChildHealth } from "../../actions";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -50,7 +51,7 @@ export function HealthForm({
       className="space-y-4"
     >
       <p className="rounded-xl bg-brand-50 p-3 text-sm text-stone-700">
-        💡 {t.childInfo.hint}
+        <Icon name="info" /> {t.childInfo.hint}
       </p>
 
       <Field
@@ -63,7 +64,7 @@ export function HealthForm({
         }}
       />
       <Field
-        label={`⚠️ ${t.childInfo.allergies}`}
+        label={t.childInfo.allergies}
         placeholder={t.childInfo.allergiesPlaceholder}
         value={allergies}
         onChange={(e) => {

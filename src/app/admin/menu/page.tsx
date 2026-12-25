@@ -5,6 +5,7 @@ import { getDictionary } from "@/lib/i18n";
 import { ulaanbaatarToday, ulaanbaatarWeek } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
 import { MenuDayEditor } from "./MenuEditor";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -35,7 +36,7 @@ export default async function AdminMenuPage() {
       <AppHeader title={t.menu.title} subtitle={t.menu.thisWeek} backHref="/admin" />
       <main className="mx-auto w-full max-w-md space-y-3 p-4 pb-24">
         <p className="rounded-xl bg-brand-50 p-3 text-sm text-stone-700">
-          💡 {t.menu.editorHint}
+          <Icon name="info" /> {t.menu.editorHint}
         </p>
         {week.slice(0, 6).map((date, i) => (
           <MenuDayEditor

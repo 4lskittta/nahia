@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { SelectField } from "@/components/ui/Input";
 import { bulkAddChildren } from "./actions";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -35,7 +36,7 @@ export function BulkAddChildren({
           setOpen(true);
         }}
       >
-        📋 {t.admin.bulkAdd}
+        <Icon name="list" /> {t.admin.bulkAdd}
       </Button>
 
       {open && (

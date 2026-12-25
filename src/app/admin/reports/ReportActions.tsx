@@ -2,6 +2,7 @@
 
 import { getDictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -33,10 +34,10 @@ export function ReportActions({
   return (
     <div className="no-print grid grid-cols-2 gap-2">
       <Button variant="secondary" onClick={() => window.print()}>
-        🖨️ {t.report.print}
+        <Icon name="print" /> {t.report.print}
       </Button>
       <Button variant="secondary" onClick={download}>
-        ⬇️ {t.report.download}
+        <Icon name="download" /> {t.report.download}
       </Button>
     </div>
   );

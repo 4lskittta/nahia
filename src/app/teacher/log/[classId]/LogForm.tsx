@@ -9,15 +9,16 @@ import { logActivities } from "../actions";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/Button";
 import type { ActivityType } from "@/types/models";
+import { Icon, type IconName } from "@/components/Icon";
 
 const t = getDictionary();
 
-const TYPES: { key: ActivityType; emoji: string }[] = [
-  { key: "photo", emoji: "📷" },
-  { key: "meal", emoji: "🍚" },
-  { key: "nap", emoji: "😴" },
-  { key: "note", emoji: "📝" },
-  { key: "incident", emoji: "⚠️" },
+const TYPES: { key: ActivityType; icon: IconName }[] = [
+  { key: "photo", icon: "camera" },
+  { key: "meal", icon: "meal" },
+  { key: "nap", icon: "nap" },
+  { key: "note", icon: "note" },
+  { key: "incident", icon: "alert" },
 ];
 
 // Types where attaching a photo makes sense.
@@ -28,14 +29,10 @@ type Child = { id: string; full_name: string; photo_consent: boolean };
 // The one flow a teacher learns: type → children → (note/photo) → save.
 export function LogForm({
   classId,
-  kindergartenId,
-  profileId,
   childrenList,
   templates,
 }: {
   classId: string;
-  kindergartenId: string;
-  profileId: string;
   childrenList: Child[];
   templates: { id: string; label: string }[];
 }) {
@@ -171,7 +168,7 @@ export function LogForm({
                   : "border-stone-200 bg-white",
               ].join(" ")}
             >
-              <span className="text-2xl">{x.emoji}</span>
+              <Icon name={x.icon} className="size-6 text-stone-600" />
               <span className="text-[11px] text-stone-600">
                 {t.activity.types[x.key]}
               </span>
@@ -259,7 +256,7 @@ export function LogForm({
             ))}
           </ul>
           <p className="mt-2 rounded-xl bg-amber-50 p-2 text-xs text-amber-800">
-            🔒 {t.incident.private}
+            <Icon name="lock" /> {t.incident.private}
           </p>
         </section>
       )}

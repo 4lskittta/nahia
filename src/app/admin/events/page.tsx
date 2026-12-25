@@ -47,7 +47,7 @@ export default async function AdminEventsPage() {
         <NewEventForm />
 
         {items.length === 0 ? (
-          <EmptyState emoji="📅" text={t.events.empty} />
+          <EmptyState icon="calendar" text={t.events.empty} />
         ) : (
           <ul className="space-y-2">
             {items.map((e) => {

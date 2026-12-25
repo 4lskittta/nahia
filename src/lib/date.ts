@@ -20,6 +20,19 @@ export function ulaanbaatarDaysAgo(days: number): string {
     .slice(0, 10);
 }
 
+/**
+ * A database timestamp as Ulaanbaatar local date and time. Postgres returns
+ * UTC, so slicing the raw string showed parents times eight hours early and put
+ * morning entries on the previous day.
+ */
+export function toUlaanbaatar(timestamp: string): {
+  date: string;
+  time: string;
+} {
+  const local = new Date(Date.parse(timestamp) + UB_OFFSET_MS).toISOString();
+  return { date: local.slice(0, 10), time: local.slice(11, 16) };
+}
+
 /** Format an ISO date ('YYYY-MM-DD') for display, e.g. "2026.07.02". */
 export function formatDate(iso: string): string {
   return iso.replaceAll("-", ".");

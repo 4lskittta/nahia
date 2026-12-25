@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { saveAttendance } from "../actions";
 import type { AbsenceReason, AttendanceStatus } from "@/types/models";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -82,7 +83,7 @@ export function AttendanceForm({
                   <span className="block font-medium">{r.fullName}</span>
                   {r.noticeReason && (
                     <span className="block text-xs text-stone-500">
-                      🚫 {t.absence.short}: {t.absence.reasons[r.noticeReason]}
+                      <Icon name="absence" /> {t.absence.short}: {t.absence.reasons[r.noticeReason]}
                     </span>
                   )}
                 </span>

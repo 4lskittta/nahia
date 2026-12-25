@@ -56,7 +56,7 @@ export default async function AbsenceNoticePage() {
         <p className="text-sm text-stone-600">{t.absence.hint}</p>
 
         {kids.length === 0 ? (
-          <EmptyState emoji="🧒" text={t.absence.noChildren} />
+          <EmptyState icon="children" text={t.absence.noChildren} />
         ) : (
           <AbsenceForm kids={kids} today={today} tomorrow={tomorrow} />
         )}

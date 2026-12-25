@@ -3,11 +3,7 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import {
-  formatRelativeDate,
-  ulaanbaatarDaysAgo,
-  ulaanbaatarToday,
-} from "@/lib/date";
+import { formatRelativeDate, ulaanbaatarDaysAgo, ulaanbaatarToday, toUlaanbaatar } from "@/lib/date";
 import { signPhotoPaths, pickPair, type SignedPhoto } from "@/lib/signPhotos";
 import { AppHeader } from "@/components/AppHeader";
 import { PushManager } from "@/components/PushManager";
@@ -16,6 +12,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { AlertList, type Alert } from "./AlertList";
 import { TimelineCard, type TimelineItem } from "./TimelineCard";
 import type { ActivityType } from "@/types/models";
+import { Icon, type IconName } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -124,7 +121,7 @@ export default async function ParentDashboard() {
     id: a.id,
     title: a.title,
     body: a.body,
-    date: a.created_at.slice(0, 10),
+    date: toUlaanbaatar(a.created_at).date,
     seen: seenAnnouncements.has(a.id),
   }));
 
@@ -150,8 +147,8 @@ export default async function ParentDashboard() {
     type: r.type,
     childName: r.children?.full_name ?? "",
     showChildName: kids.length > 1,
-    date: r.created_at.slice(0, 10),
-    time: r.created_at.slice(11, 16),
+    date: toUlaanbaatar(r.created_at).date,
+    time: toUlaanbaatar(r.created_at).time,
     templateLabel: r.template_label,
     note: r.note,
     photos: (r.photo_paths ?? [])
@@ -186,7 +183,7 @@ export default async function ParentDashboard() {
               <Link
                 key={child.id}
                 href={`/parent/child/${child.id}`}
-                className="block rounded-3xl bg-gradient-to-br from-brand-400 to-brand-600 p-5 text-white shadow-lg shadow-brand-500/30"
+                className="block rounded-2xl bg-brand-600 p-5 text-white active:bg-brand-700"
               >
                 <div className="flex items-center gap-4">
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/25 text-2xl font-bold ring-2 ring-white/60">
@@ -217,13 +214,13 @@ export default async function ParentDashboard() {
                           ? t.attendance.absent
                           : t.attendance.unmarked}
                     </span>
-                    {stats.rate !== null && (
-                      <div className="mt-1.5 text-xs text-white/85">
-                        {t.parent.monthRate}: {stats.rate}%
-                      </div>
-                    )}
                   </div>
                 </div>
+                {stats.rate !== null && (
+                  <div className="mt-4 border-t border-white/25 pt-3 text-sm text-white/90">
+                    {t.parent.monthRate}: {stats.rate}%
+                  </div>
+                )}
               </Link>
             );
           })}
@@ -235,7 +232,7 @@ export default async function ParentDashboard() {
           href="/parent/absence"
           className="flex items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white p-3.5 font-semibold text-stone-700 shadow-sm active:bg-stone-50"
         >
-          🚫 {t.absence.title}
+          <Icon name="absence" /> {t.absence.title}
         </Link>
 
         {/* Birthdays */}
@@ -244,15 +241,15 @@ export default async function ParentDashboard() {
             key={k.id}
             className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-center text-sm font-semibold text-amber-800"
           >
-            {t.childInfo.birthdayToday.replace("{name}", k.full_name)}
+            <Icon name="cake" /> {t.childInfo.birthdayToday.replace("{name}", k.full_name)}
           </div>
         ))}
 
         {/* Quick access */}
         <div className="grid grid-cols-3 gap-2">
-          <QuickLink href="/events" emoji="📅" label={t.events.title} />
-          <QuickLink href="/menu" emoji="🍲" label={t.menu.title} />
-          <QuickLink href="/parent/gallery" emoji="🖼️" label={t.gallery.title} />
+          <QuickLink href="/events" icon="calendar" label={t.events.title} />
+          <QuickLink href="/menu" icon="meal" label={t.menu.title} />
+          <QuickLink href="/parent/gallery" icon="gallery" label={t.gallery.title} />
         </div>
 
         {/* Announcements */}
@@ -273,7 +270,7 @@ export default async function ParentDashboard() {
             href="/parent/messages"
             className="flex items-center justify-center gap-2 rounded-2xl border border-brand-200 bg-white p-3 font-semibold text-brand-600 shadow-sm"
           >
-            💬 {t.message.title}
+            <Icon name="message" /> {t.message.title}
             <span className="rounded-full bg-brand-500 px-2 py-0.5 text-xs font-bold text-white">
               {unread}
             </span>
@@ -286,7 +283,7 @@ export default async function ParentDashboard() {
             {t.activity.timeline}
           </h2>
           {byDate.size === 0 ? (
-            <EmptyState emoji="🧸" text={t.activity.timelineEmpty} />
+            <EmptyState icon="note" text={t.activity.timelineEmpty} />
           ) : (
             [...byDate.entries()].map(([date, dayItems]) => (
               <div key={date} className="space-y-2">
@@ -307,11 +304,11 @@ export default async function ParentDashboard() {
 
 function QuickLink({
   href,
-  emoji,
+  icon,
   label,
 }: {
   href: string;
-  emoji: string;
+  icon: IconName;
   label: string;
 }) {
   return (
@@ -319,7 +316,7 @@ function QuickLink({
       href={href}
       className="flex flex-col items-center gap-1 rounded-2xl border border-stone-200 bg-white px-2 py-3 shadow-sm"
     >
-      <span className="text-2xl leading-none">{emoji}</span>
+      <Icon name={icon} className="size-6 text-stone-600" />
       <span className="truncate text-xs font-medium text-stone-600">{label}</span>
     </Link>
   );

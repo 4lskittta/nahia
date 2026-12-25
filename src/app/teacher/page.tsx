@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireProfile, roleHome } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getDictionary } from "@/lib/i18n";
-import { ulaanbaatarToday } from "@/lib/date";
+import { ulaanbaatarToday, toUlaanbaatar } from "@/lib/date";
 import { AppHeader } from "@/components/AppHeader";
 import { PushManager } from "@/components/PushManager";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { RoomChildCard } from "./RoomChildCard";
 import { Toast } from "@/components/Toast";
 import type { AbsenceReason, AttendanceStatus } from "@/types/models";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -81,7 +82,7 @@ export default async function TeacherRoom({
       id: a.id,
       title: a.title,
       body: a.body,
-      date: a.created_at.slice(0, 10),
+      date: toUlaanbaatar(a.created_at).date,
       seen: false,
     }));
 
@@ -154,7 +155,7 @@ export default async function TeacherRoom({
             key={k.id}
             className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-center text-sm font-semibold text-amber-800"
           >
-            {t.childInfo.birthdayToday.replace("{name}", k.full_name)}
+            <Icon name="cake" /> {t.childInfo.birthdayToday.replace("{name}", k.full_name)}
           </div>
         ))}
 
@@ -228,13 +229,13 @@ export default async function TeacherRoom({
             href="/events"
             className="flex items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white py-2.5 text-sm font-medium text-stone-600 shadow-sm"
           >
-            📅 {t.events.title}
+            <Icon name="calendar" /> {t.events.title}
           </Link>
           <Link
             href="/menu"
             className="flex items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white py-2.5 text-sm font-medium text-stone-600 shadow-sm"
           >
-            🍲 {t.menu.title}
+            <Icon name="meal" /> {t.menu.title}
           </Link>
         </div>
 
@@ -244,7 +245,7 @@ export default async function TeacherRoom({
 
         {/* Room: children with today's attendance dot */}
         {classes.length === 0 ? (
-          <EmptyState emoji="🎒" text={t.teacher.noClasses} />
+          <EmptyState icon="class" text={t.teacher.noClasses} />
         ) : (
           classes.map((cls) => (
             <section key={cls.id} className="space-y-2">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getDictionary } from "@/lib/i18n";
-import { formatRelativeDate } from "@/lib/date";
+import { formatRelativeDate, toUlaanbaatar } from "@/lib/date";
 import { EmptyState } from "@/components/EmptyState";
 
 const t = getDictionary();
@@ -17,7 +17,7 @@ export type ThreadItem = {
 export function ThreadList({ threads }: { threads: ThreadItem[] }) {
   if (threads.length === 0) {
     return (
-      <EmptyState emoji="💬" text={t.message.threadsEmpty} />
+      <EmptyState icon="message" text={t.message.threadsEmpty} />
     );
   }
 
@@ -38,7 +38,7 @@ export function ThreadList({ threads }: { threads: ThreadItem[] }) {
             <div className="flex flex-col items-end gap-1">
               {th.lastMessageAt && (
                 <span className="text-xs text-stone-400">
-                  {formatRelativeDate(th.lastMessageAt.slice(0, 10))}
+                  {formatRelativeDate(toUlaanbaatar(th.lastMessageAt).date)}
                 </span>
               )}
               {th.unread > 0 && (

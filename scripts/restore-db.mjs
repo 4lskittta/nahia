@@ -12,7 +12,7 @@
  */
 import { readFile, access } from "node:fs/promises";
 import path from "node:path";
-import { ORDER, copyIn, count, psql } from "./lib/pg.mjs";
+import { ORDER, copyIn, count } from "./lib/pg.mjs";
 import { execFileSync } from "node:child_process";
 
 const DST = process.env.RESTORE_DB_URL;

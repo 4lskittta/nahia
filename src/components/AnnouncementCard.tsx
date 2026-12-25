@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
 import { formatDate } from "@/lib/date";
 import { markTargetSeen } from "@/app/parent/actions";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -29,7 +30,7 @@ export function AnnouncementCard({ item }: { item: AnnouncementItem }) {
       ].join(" ")}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="font-semibold">📣 {item.title}</h3>
+        <h3 className="font-semibold"><Icon name="announcement" /> {item.title}</h3>
         <span className="shrink-0 text-xs text-stone-400">
           {formatDate(item.date)}
         </span>

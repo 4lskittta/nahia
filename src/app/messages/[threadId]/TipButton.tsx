@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
 import { declareTip, clearMyTips } from "@/app/messages/actions";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -49,7 +50,7 @@ export function TipButton({
         onClick={() => setOpen(true)}
         className="flex shrink-0 items-center gap-1 rounded-full bg-brand-100 px-3 py-1.5 text-sm font-semibold text-brand-700"
       >
-        💛 {t.tip.button}
+        <Icon name="heart" /> {t.tip.button}
       </button>
 
       {open && (

@@ -208,7 +208,7 @@ export default async function AttendanceReport({
         </div>
 
         {grandMarked === 0 ? (
-          <EmptyState emoji="📋" text={t.report.empty} />
+          <EmptyState icon="list" text={t.report.empty} />
         ) : (
           <>
             {/* The month in five numbers — the renewal argument. */}

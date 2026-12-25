@@ -64,8 +64,6 @@ export default async function LogActivity({
       <main className="mx-auto w-full max-w-md p-4">
         <LogForm
           classId={classId}
-          kindergartenId={profile.kindergarten_id}
-          profileId={profile.id}
           childrenList={
             (children ?? []) as {
               id: string;

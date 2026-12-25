@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getDictionary } from "@/lib/i18n";
 import { sendMessage } from "@/app/messages/actions";
+import { toUlaanbaatar } from "@/lib/date";
 
 const t = getDictionary();
 
@@ -21,12 +22,10 @@ const FALLBACK_POLL_MS = 30000;
 
 export function Chat({
   threadId,
-  kindergartenId,
   myId,
   initialMessages,
 }: {
   threadId: string;
-  kindergartenId: string;
   myId: string;
   initialMessages: ChatMessage[];
 }) {
@@ -128,7 +127,7 @@ export function Chat({
                     mine ? "text-brand-100" : "text-stone-500",
                   ].join(" ")}
                 >
-                  {m.created_at.slice(11, 16)}
+                  {toUlaanbaatar(m.created_at).time}
                 </div>
               </div>
             </div>

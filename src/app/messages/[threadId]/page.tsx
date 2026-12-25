@@ -121,7 +121,6 @@ export default async function ThreadPage({
 
       <Chat
         threadId={threadId}
-        kindergartenId={profile.kindergarten_id}
         myId={profile.id}
         initialMessages={(messages ?? []) as ChatMessage[]}
       />

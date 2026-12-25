@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { getDictionary } from "@/lib/i18n";
 import { saveAttendance } from "./attendance/actions";
 import type { AbsenceReason, AttendanceStatus } from "@/types/models";
+import { Icon } from "@/components/Icon";
 
 const t = getDictionary();
 
@@ -77,12 +78,12 @@ export function RoomChildCard({
         </span>
         {absenceReason && (
           <span className="block truncate text-xs font-medium text-stone-500">
-            🚫 {t.absence.short}: {t.absence.reasons[absenceReason]}
+            <Icon name="absence" /> {t.absence.short}: {t.absence.reasons[absenceReason]}
           </span>
         )}
         {allergies && (
           <span className="block truncate text-xs font-medium text-amber-700">
-            ⚠️ {allergies}
+            <Icon name="alert" /> {allergies}
           </span>
         )}
       </span>
