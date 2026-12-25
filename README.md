@@ -1,50 +1,51 @@
-# Nahia (Нахиа)
+# Nahia
 
-モンゴルの幼稚園向け連絡アプリです。出欠、日々の記録、写真、メッセージを、Facebookグループの代わりに1か所で扱います。
+A private communication app for Mongolian kindergartens. It puts attendance, daily logs, photos and messages in one place, replacing the Facebook groups most kindergartens use today.
 
-A private communication app for Mongolian kindergartens, replacing the Facebook groups they use today.
+Live at [nahia.net](https://nahia.net). No kindergarten uses it yet. The interface is in Mongolian, so the captions below explain each screen.
 
-[nahia.net](https://nahia.net)（公開中。導入実績はまだありません / live, no customers yet）
-
-## できること
-
-| 役割 | 主な機能 |
+| Teacher | Parent |
 | --- | --- |
-| 先生 | 出欠の一括入力、活動と写真の記録、保護者とのメッセージ |
-| 保護者 | 自分の子どもの記録の閲覧、欠席連絡、プッシュ通知 |
-| 園長 | クラスと園児の管理、お知らせ、月次の出欠レポート |
+| <img src="docs/screenshots/teacher.webp" width="300" alt="Teacher home screen"> | <img src="docs/screenshots/parent.webp" width="300" alt="Parent home screen"> |
+| Tap a child to switch between present and absent. The orange button logs a meal, nap, photo or note for several children at once. | Today's attendance for their own child, a button to report an absence, announcements, and the day's log. |
 
-## 構成
+<img src="docs/screenshots/director.webp" alt="Director dashboard">
 
-- Next.js 16（App Router）、React 19、TypeScript、Tailwind CSS 4
-- Supabase（PostgreSQL、Auth、Storage、Realtime）
-- Vercel（データベースと同じシンガポールで実行）
+The director sees today's attendance by class and which families have not joined yet. Monthly attendance can be printed or exported as CSV.
 
-## 設計で重視したこと
+All names in the screenshots are sample data.
 
-**アクセス制御はデータベースで行う。** 全テーブルにRow Level Securityを設定しています。画面を通さずにAPIを呼んでも、他の子どもや他園のデータは返りません。`scripts/test-rls.mjs` では、実際にユーザーを作成してこれを確かめます。
+## Stack
 
-**バックアップは復元して確かめる。** 最初のJSON形式のバックアップでは、ログイン情報を復元できないことが分かりました。PostgreSQLの`COPY`を使う方式に作り直し、別のプロジェクトに復元して全24テーブルの件数が一致することを確認しました。詳細は [docs/backup.md](docs/backup.md) にあります。
+- Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
+- Supabase: PostgreSQL, Auth, Storage, Realtime
+- Vercel, running in Singapore next to the database
 
-**遅い回線でも使える。** 写真は送信前に端末側で圧縮します。署名付きURLは1枚ずつではなく、まとめて発行します。
+## Design decisions
 
-そのほかの判断と理由は [docs/decisions.md](docs/decisions.md) に記録しています。
+**Access control lives in the database.** Every table has PostgreSQL row-level security. Calling the API directly, without the app, still returns nothing about another family's child or another kindergarten. `scripts/test-rls.mjs` checks this by creating real users and trying.
 
-## 動かし方
+**A backup counts only after a restore.** The first backup exported every table as JSON, but it could not bring logins back. I rebuilt it on PostgreSQL `COPY` and restored it into a separate project, where all 24 tables matched. Details are in [docs/backup.md](docs/backup.md).
+
+**It has to work on a slow phone connection.** Photos are compressed on the device before upload, and signed photo URLs are requested in one batch instead of one call per image.
+
+More decisions, with reasons, are in [docs/decisions.md](docs/decisions.md).
+
+## Run it locally
 
 ```bash
 npm install
-cp .env.local.example .env.local   # Supabaseの接続情報を記入
-# supabase/migrations/ のSQLを番号順に実行
+cp .env.local.example .env.local   # add your Supabase project's keys
+# run the SQL files in supabase/migrations/ in order
 npm run dev
 ```
 
-テストは接続先のデータベースにユーザーを作成します。本番ではなく、テスト用のSupabaseプロジェクトで実行してください。
+The access tests create users in whatever project they point at, so use a test project:
 
 ```bash
 npm run test:rls
 ```
 
-## AIの利用について
+## Use of AI
 
-実装にはClaude Codeを使いました。仕様の判断と動作の確認は自分で行っています。
+I built this with Claude Code. I decided what to build and who can see what, and I tested how it behaves.
