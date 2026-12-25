@@ -4,7 +4,7 @@
 
 A private communication app for Mongolian kindergartens, replacing the Facebook groups they use today.
 
-**https://nahia.net**（公開中。導入実績はまだありません / live, no customers yet）
+[nahia.net](https://nahia.net)（公開中。導入実績はまだありません / live, no customers yet）
 
 ## できること
 
