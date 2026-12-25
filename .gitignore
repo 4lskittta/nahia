@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Backups contain children's names and photographs — never commit them.
 backups/
+
+# Supabase CLI scratch files
+supabase/.temp/
