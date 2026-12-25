@@ -9,6 +9,9 @@
  */
 import { createClient } from "@supabase/supabase-js";
 
+// Random per run: these accounts live in a real project, so no fixed password.
+const TEST_PASSWORD = crypto.randomUUID();
+
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -51,13 +54,13 @@ async function signUp(label) {
   const admin = fresh(SERVICE);
   const { data: created, error: createErr } = await admin.auth.admin.createUser({
     email,
-    password: "password123",
+    password: TEST_PASSWORD,
     email_confirm: true,
   });
   if (createErr) throw new Error(`signUp ${label}: ${createErr.message}`);
   const { error: signInErr } = await client.auth.signInWithPassword({
     email,
-    password: "password123",
+    password: TEST_PASSWORD,
   });
   if (signInErr) throw new Error(`signIn ${label}: ${signInErr.message}`);
   return { client, uid: created.user.id };

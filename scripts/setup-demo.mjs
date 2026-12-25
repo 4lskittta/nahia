@@ -10,7 +10,8 @@ import { createClient } from "@supabase/supabase-js";
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const PASS = "demo-parool-123";
+// Random per run and printed at the end: the demo tenant lives on the real site.
+const PASS = crypto.randomUUID();
 const stamp = Date.now();
 
 function fresh(key = KEY) {
